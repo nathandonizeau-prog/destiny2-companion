@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b0c10"><link rel="icon" href="icons/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Build_strat"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Build_strat · Builds</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -17,6 +18,7 @@
 .site .brand i{font-style:normal;color:#f0722d}
 .site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
 .site a:hover{opacity:1}.site a[aria-current=page]{background:#ffffff1f;opacity:1}
+@media (max-width:480px){.site{gap:4px 6px}.site .brand{width:100%;margin:4px 0 0}.site a{padding:8px 10px;font-size:17px}}
 :root{color-scheme:dark;--bg:#121318;--panel:#1b1d24;--panel2:#242731;--ink:#e9e7e2;--mute:#9da1ad;--line:#2e323e;--gold:#cea93c;--el:#f0722d}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -103,7 +105,7 @@ dialog::backdrop{background:#000a}
 </style>
 </head>
 <body>
-<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a></nav>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a></nav>
 <div class="bar">
   <h1>Builds</h1>
   <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
@@ -628,6 +630,7 @@ $("cards").addEventListener("keydown", e => { if (e.key === "Enter") { const c =
 $("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(a => `<option>${a}</option>`).join("");
 $("fa").addEventListener("change", e => { S.fa = e.target.value; refresh(); });
+{ const a = new URLSearchParams(location.search).get("activite"); if (ACT.includes(a)) { S.fa = a; $("fa").value = a; } } // lien depuis semaine.html
 $("new").addEventListener("click", newBuild);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.cur && !$("pick").open && !$("dlg").open) { S.cur = null; renderDrawer(); } });
 $("drawer").addEventListener("click", e => {
@@ -778,5 +781,6 @@ oauthReturn().then(renderBungie).catch(() => {});
 connectStore();
 }
 </script>
+<script src="pwa.js"></script>
 </body>
 </html>

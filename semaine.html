@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cette semaine · Build_strat</title>
+<meta name="description" content="Raids et donjons en vedette cette semaine dans Destiny 2, avec leurs guides et tes builds.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Build_strat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tableau de bord de la semaine, sobre et dense, comme le reste de Build_strat.
+   PICTURE: deux grandes tuiles par catégorie, image du boss final en bandeau, actions en bas. */
+:root{color-scheme:dark;--bg:#121318;--panel:#1b1d24;--panel2:#242731;--ink:#e9e7e2;--mute:#9da1ad;--line:#2e323e;--gold:#cea93c;--acc:#f0722d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.site{background:#0b0c10;color:#ece9e3;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px max(3vw,14px);padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid #23262f}
+.site .brand{font:700 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin-right:8px}
+.site .brand i{font-style:normal;color:#f0722d}
+.site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
+.site a:hover{opacity:1}.site a[aria-current=page]{background:#ffffff1f;opacity:1}
+@media (max-width:480px){.site{gap:4px 6px}.site .brand{width:100%;margin:4px 0 0}.site a{padding:8px 10px;font-size:17px}}
+main{max-width:1180px;margin:0 auto;padding:18px max(3vw,14px) 40px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin-bottom:6px}
+.head h1{font-size:34px;line-height:1}
+.head .when{color:var(--mute);font-size:15px}
+.wk{display:flex;gap:6px;margin-left:auto}
+button,.btn{font:inherit;font-size:15px;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:8px 14px;min-height:42px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover,.btn:hover{border-color:#4a5060}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button[disabled]{opacity:.4;cursor:default}
+.reset{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--mute);margin:8px 0 4px}
+.reset b{color:var(--ink);font-weight:600}
+.reset.future{border-color:#4d7dff66}
+h2{font-size:24px;margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+h2 img{width:28px;height:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.act{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.act .ban{position:relative;aspect-ratio:16/7;max-height:230px;width:100%;background:#0b0c10 center/cover no-repeat}
+.act .ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#000c)}
+.act .ban .t{position:absolute;left:14px;right:14px;bottom:10px;z-index:1}
+.act .ban h3{font-size:28px;line-height:1.05;color:#fff;text-shadow:0 1px 3px #000}
+.act .ban small{color:#ddd;font-size:14px}
+.act .meta{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;color:var(--mute);font-size:14px}
+.act .meta b{color:var(--ink);font-weight:600}
+.act .acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 14px;margin-top:auto}
+.mine{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px}
+.mine h3{font-size:18px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--el,#888);border-radius:6px;padding:6px 10px;text-decoration:none;font-size:14px;min-height:40px}
+.chip small{color:var(--mute)}
+.mine p{margin:0;color:var(--mute);font-size:14px}
+.off{color:var(--mute);font-size:14px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.off a{color:var(--ink)}
+.install{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));background:var(--panel2);border:1px solid #4a5060;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #000a;width:min(560px,calc(100% - 24px));font-size:14px;z-index:5}
+.install span{flex:1}
+</style>
+</head>
+<body>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html" aria-current="page">Cette semaine</a><a href="./">Builds</a><a href="strategies.html">Stratégies</a></nav>
+<main>
+  <div class="head">
+    <div><h1 id="title">Cette semaine</h1><div class="when" id="when"></div></div>
+    <div class="wk"><button id="prev" aria-label="Semaine précédente">‹ Préc.</button><button id="now">Aujourd'hui</button><button id="next" aria-label="Semaine suivante">Suiv. ›</button></div>
+  </div>
+  <div class="reset" id="reset"></div>
+  <section aria-labelledby="h-raid"><h2 id="h-raid"><img alt="" data-k="raid" hidden>Raids en vedette</h2><div class="grid" id="raids"></div><div class="mine" id="mine-raid"></div></section>
+  <section aria-labelledby="h-don"><h2 id="h-don"><img alt="" data-k="donjon" hidden>Donjons en vedette</h2><div class="grid" id="dungeons"></div><div class="mine" id="mine-donjon"></div></section>
+  <p class="off" id="off"></p>
+</main>
+<div class="install" id="install" hidden><span id="install-t">Installe Build_strat sur ton téléphone pour l'ouvrir comme une appli.</span><button id="install-ok" class="btn pri">Installer</button><button id="install-no" aria-label="Fermer">✕</button></div>
+<script>
+// Fiches (id, type r/d, nom anglais, nom français, rencontres, boss final, image du boss) : mêmes id que strategies.html.
+const ACTS=[
+ ["desert-perpetual","r","The Desert Perpetual","Désert Perpétuel",4,"Koregos, The Worldline","https://destiny.wiki.gallery/images/e/e2/KoregosInfobox.jpg"],
+ ["crotas-end","r","Crota's End","La Chute de Cropta",4,"Cropta","https://destiny.wiki.gallery/images/9/99/CrotaInfoboxD2.jpg"],
+ ["deep-stone-crypt","r","Deep Stone Crypt","Crypte de la Pierre",6,"Taniks","https://destiny.wiki.gallery/images/7/7c/Taniks_the_Scarred.jpg"],
+ ["vault-of-glass","r","Vault of Glass","Le Caveau de verre",7,"Athéon","https://destiny.wiki.gallery/images/a/aa/Destiny_2_Atheon.jpg"],
+ ["kings-fall","r","King's Fall","La Chute du roi",8,"Oryx, le Roi des Corrompus","https://destiny.wiki.gallery/images/0/06/OryxKingsFall.jpg"],
+ ["salvations-edge","r","Salvation's Edge","Orée du Salut",5,"Le Témoin","https://destiny.wiki.gallery/images/2/2a/WitnessInfobox.jpg"],
+ ["root-of-nightmares","r","Root of Nightmares","Origine des Cauchemars",4,"Nezarec","https://destiny.wiki.gallery/images/b/bf/NezarecThumbnail.jpg"],
+ ["vow-of-the-disciple","r","Vow of the Disciple","Serment du disciple",6,"Rhulk, disciple du Témoin","https://destiny.wiki.gallery/images/5/55/RhulkInfobox.jpg"],
+ ["garden-of-salvation","r","Garden of Salvation","Jardin du Salut",4,"Esprit sacralisé","https://destiny.wiki.gallery/images/c/ce/Sanctified_Mind_Sol_Inherent.jpg"],
+ ["last-wish","r","Last Wish","Dernier Vœu",6,"Le Cœur de Riven","https://destiny.wiki.gallery/images/3/33/Riven_face.jpg"],
+ ["equilibrium","d","Equilibrium","Équilibre",3,"Dredgen Sere","https://destiny.wiki.gallery/images/7/75/DredgenSereInfo.jpg"],
+ ["sundered-doctrine","d","Sundered Doctrine","Dogme fragmenté",3,"Kerrev","https://destiny.wiki.gallery/images/a/a5/Kerrev0.jpg"],
+ ["spire-of-the-watcher","d","Spire of the Watcher","Flèche de la vigie",4,"Persys","https://destiny.wiki.gallery/images/9/93/PersysInfobox.jpg"],
+ ["vespers-host","d","Vesper's Host","Hôte Vesper",4,"La Marionnettiste infectée","https://destiny.wiki.gallery/images/3/31/CorruptedPuppeteerInfo.jpg"],
+ ["warlords-ruin","d","Warlord's Ruin","Ruine de la Guerrière",5,"Vengeance de Hefnd","https://destiny.wiki.gallery/images/9/9f/HefndVengeanceInfo.jpg"],
+ ["ghosts-of-the-deep","d","Ghosts of the Deep","Fantômes des Profondeurs",4,"Šimmumah ur-Nokru","https://destiny.wiki.gallery/images/b/b2/Simmumah.jpg"],
+ ["duality","d","Duality","Dualité",4,"Cauchemar de Caiatl","https://destiny.wiki.gallery/images/5/57/Nightmare_of_Caiatl.jpg"],
+ ["grasp-of-avarice","d","Grasp of Avarice","Étreinte de l'avarice",6,"Capitaine Avarokk","https://destiny.wiki.gallery/images/d/dc/Avarokk_infobox.jpg"],
+ ["prophecy","d","Prophecy","Prophétie",6,"Écho de Kall","https://destiny.wiki.gallery/images/2/2e/KellEcho.jpg"],
+ ["pit-of-heresy","d","Pit of Heresy","Fosse de l'hérésie",5,"Zulmak","https://destiny.wiki.gallery/images/e/ee/Zulmak_Instrument_of_Torment.jpg"],
+ ["shattered-throne","d","The Shattered Throne","Le Trône brisé",5,"Dûl Incaru, l'Éternel renouveau","https://destiny.wiki.gallery/images/7/74/Dul_Incaru_the_Eternal_Return.jpg"]
+
+].map(([id,t,en,fr,n,boss,img])=>({id,t,en,fr,n,boss,img}));
+const byId=Object.fromEntries(ACTS.map(a=>[a.id,a]));
+// Rotation hebdo relevée sur kyberscorner.com (juillet à décembre 2026) : cycle de 9 semaines pour les raids,
+// 10 semaines pour les donjons. Semaine 0 = reset du mardi 1er septembre 2026. Le jeu est figé depuis juin 2026.
+const RAIDS=[["crotas-end","vault-of-glass"],["salvations-edge","vow-of-the-disciple"],["kings-fall","last-wish"],["root-of-nightmares","garden-of-salvation"],["crotas-end","deep-stone-crypt"],["salvations-edge","vault-of-glass"],["vow-of-the-disciple","last-wish"],["kings-fall","garden-of-salvation"],["root-of-nightmares","deep-stone-crypt"]];
+const DUNGEONS=[["ghosts-of-the-deep","prophecy"],["warlords-ruin","grasp-of-avarice"],["vespers-host","duality"],["sundered-doctrine","spire-of-the-watcher"],["ghosts-of-the-deep","shattered-throne"],["warlords-ruin","pit-of-heresy"],["vespers-host","prophecy"],["sundered-doctrine","grasp-of-avarice"],["duality","shattered-throne"],["spire-of-the-watcher","pit-of-heresy"]];
+const WEEK=6048e5,ANCHOR=Date.UTC(2026,8,1,9,0); // mardi 9 h, heure du Pacifique (18 h à Paris)
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mod=(a,n)=>((a%n)+n)%n;
+// Heure murale de Los Angeles d'un instant, exprimée comme un faux instant UTC.
+function laWall(t){const p={};for(const x of new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(new Date(t)))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
+function fromWall(w){let t=w+8*36e5;t+=w-laWall(t);return t} // heure murale LA -> instant réel
+const curIdx=()=>Math.floor((laWall(Date.now())-ANCHOR)/WEEK);
+const resetAt=i=>fromWall(ANCHOR+i*WEEK);
+const fmtD=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
+const fmtDT=t=>new Date(t).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+function left(ms){const h=Math.floor(ms/36e5),d=Math.floor(h/24);return d?`${d} j ${h%24} h`:h?`${h} h ${Math.floor(ms/6e4)%60} min`:`${Math.max(1,Math.floor(ms/6e4))} min`}
+// Builds de Nate : enregistrés par la page Builds dans le même navigateur (localStorage d2builds).
+const CLS={titan:"Titan",hunter:"Chasseur",warlock:"Arcaniste"};
+const EL={solar:["Solaire","#f0722d"],arc:["Arc","#4fc3e8"],void:["Néant","#a46fc8"],stasis:["Stase","#4d7dff"],strand:["Filobscur","#2fbf6e"],prismatic:["Prismatique","#e0569f"]};
+let builds=[];try{builds=JSON.parse(localStorage.getItem("d2builds")||"[]")||[]}catch(e){}
+// Icône officielle du mode Raid / Donjon, lue dans le manifeste Bungie (même cache que strategies.html).
+const BKEY="1aeb5b6366b54ff88726be8ef35e3d98",BNET="https://www.bungie.net";
+for(const [k,h] of Object.entries({raid:2043403989,donjon:608898761})){
+  const show=src=>document.querySelectorAll(`img[data-k="${k}"]`).forEach(el=>{el.src=src;el.hidden=false});
+  const c=localStorage.getItem("d2mode-"+h);if(c){show(c);continue}
+  fetch(`${BNET}/Platform/Destiny2/Manifest/DestinyActivityModeDefinition/${h}/`,{headers:{"X-API-Key":BKEY}}).then(r=>r.json()).then(j=>{const ic=j?.Response?.displayProperties?.icon;if(!ic)return;localStorage.setItem("d2mode-"+h,BNET+ic);show(BNET+ic)}).catch(()=>{});
+}
+function card(a){
+  const kind=a.t==="r"?"Raid":"Donjon";
+  return `<article class="act"><div class="ban" style="background-image:url('${esc(a.img)}')"><div class="t"><h3>${esc(a.fr)}</h3><small>${esc(a.en)}</small></div></div>
+  <div class="meta"><span><b>${a.n}</b> rencontres</span><span>Boss final : <b>${esc(a.boss)}</b></span><span>${a.t==="r"?"6 joueurs":"3 joueurs"}</span></div>
+  <div class="acts"><a class="btn pri" href="strategies.html#${a.id}">Voir le guide</a><a class="btn" href="./?activite=${encodeURIComponent(kind)}">Builds ${kind.toLowerCase()}</a></div></article>`;
+}
+function mine(kind){
+  const l=builds.filter(b=>b&&b.activity===kind);
+  if(!builds.length)return `<h3>Tes builds ${kind.toLowerCase()}</h3><p>Aucun build enregistré sur cet appareil. <a href="./">Ouvre la page Builds</a> pour en créer ou importer ceux de tes personnages.</p>`;
+  if(!l.length)return `<h3>Tes builds ${kind.toLowerCase()}</h3><p>Aucun de tes builds n'est marqué « ${kind} ». <a href="./">Voir les builds conseillés</a>.</p>`;
+  return `<h3>Tes builds ${kind.toLowerCase()}</h3><div class="chips">${l.map(b=>{const e=EL[b.element]||["","#888"];return `<a class="chip" style="--el:${e[1]}" href="./"><b>${esc(b.name)}</b><small>${esc(CLS[b.cls]||"")} · ${esc(e[0])}</small></a>`}).join("")}</div>`;
+}
+let idx=curIdx(),follow=true;
+function render(){
+  const cur=curIdx(),start=resetAt(idx),end=resetAt(idx+1);
+  $("title").textContent=idx===cur?"Cette semaine":idx===cur+1?"La semaine prochaine":idx<cur?"Semaine passée":`Dans ${idx-cur} semaines`;
+  $("when").textContent=`Du mardi ${fmtD(start)} au mardi ${fmtD(end)}`;
+  const r=$("reset");r.classList.toggle("future",idx>cur);
+  r.innerHTML=idx===cur?`Prochain reset dans <b>${left(end-Date.now())}</b> · ${esc(fmtDT(end))}`:idx>cur?`Commence ${esc(fmtDT(start))}`:`Terminée ${esc(fmtDT(end))}`;
+  $("raids").innerHTML=RAIDS[mod(idx,RAIDS.length)].map(id=>card(byId[id])).join("");
+  $("dungeons").innerHTML=DUNGEONS[mod(idx,DUNGEONS.length)].map(id=>card(byId[id])).join("");
+  $("mine-raid").innerHTML=mine("Raid");$("mine-donjon").innerHTML=mine("Donjon");
+  $("prev").disabled=idx<=cur-1;$("next").disabled=idx>=cur+12;$("now").disabled=idx===cur;
+}
+$("off").innerHTML=`Hors rotation : <a href="strategies.html#desert-perpetual">Désert Perpétuel</a> (raid) et <a href="strategies.html#equilibrium">Équilibre</a> (donjon), les plus récents. Rotation relevée sur kyberscorner.com ; le jeu ne reçoit plus de mises à jour depuis juin 2026, elle devrait rester la même.`;
+const go=i=>{idx=i;follow=i===curIdx();render()};
+$("prev").onclick=()=>go(idx-1);$("next").onclick=()=>go(idx+1);$("now").onclick=()=>go(curIdx());
+render();setInterval(()=>{if(follow)idx=curIdx();render()},60000);
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

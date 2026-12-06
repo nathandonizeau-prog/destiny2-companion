@@ -12,3 +12,7 @@ Appli web statique (un seul fichier `index.html`) pour préparer ses builds Dest
    Ce ne sont pas des secrets : un client public les expose de toute façon dans le navigateur. Il n'y a pas de mot de passe et pas de client secret.
 
 Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) et de [d2-additional-info](https://github.com/DestinyItemManager/d2-additional-info).
+
+## Cette semaine et version mobile
+- `semaine.html` : raids et donjons en vedette, calculés à partir de la rotation hebdo (cycles de 9 semaines pour les raids, 10 pour les donjons, relevés sur kyberscorner.com). Reset le mardi à 18 h (Paris).
+- Le site est installable comme une appli (PWA) : `manifest.webmanifest`, `sw.js` (hors ligne), `pwa.js` (proposition d'installation), icônes dans `icons/`. L'appli installée s'ouvre sur « Cette semaine ».
