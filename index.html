@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Builds Destiny 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un carnet de Gardien, précis et calme, comme l'écran de personnage du jeu.
+   IDEA: la fiche d'équipement qu'on prépare avant un raid.
+   PICTURE: la carte de build en tête, teintée par l'élément de la sous-classe, avec emblème et barres de stats.
+   COLOUR and TYPE: fond graphite ou papier, une couleur d'élément dominante, Barlow Condensed + Barlow.
+   LAYOUT: barre de classes, liste des builds à gauche, carte puis éditeur à droite, empilé sous 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#12141a);--panel:light-dark(#ffffff,#1b1e26);--ink:light-dark(#16181d,#e9e7e2);--mute:light-dark(#5d6170,#9da1ad);--line:light-dark(#dcd8cf,#2c3140);--el:#f0722d;--el2:color-mix(in srgb,var(--el) 22%,var(--panel));--warn:light-dark(#9a3412,#fdba74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em}
+h1{font-size:34px;line-height:1.05;margin:0}h2{font-size:24px;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;min-height:44px}
+button:hover{border-color:var(--el)}button.pri{background:var(--el);border-color:var(--el);color:#fff;font-weight:600}
+button.ghost{background:none}button.sm{min-height:36px;padding:5px 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--el);outline-offset:2px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,16px);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{font-family:"Barlow Condensed";font-size:19px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#status{font-size:14px;color:var(--mute)}
+main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px max(4vw,16px) 48px;max-width:1320px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+aside .list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bi{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:var(--panel)}
+.bi[aria-current=true]{border-color:var(--el);box-shadow:inset 4px 0 0 var(--el)}
+.bi small{display:block;color:var(--mute);font-size:13px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.sheet{position:relative;overflow:hidden;border-radius:16px;padding:22px;background:linear-gradient(120deg,var(--el2),var(--panel) 70%);border:1px solid var(--line);display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,260px);gap:20px;align-items:start}
+@media(max-width:760px){.sheet{grid-template-columns:80px minmax(0,1fr)}.sheet .st{grid-column:1/-1}}
+.sheet svg.emb{width:100%;height:auto}
+.sheet .meta{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;background:var(--panel)}
+.chip.on{background:var(--el);color:#fff;border-color:var(--el)}
+.chip.ex{border-color:#d4a72c;color:light-dark(#7a5a00,#f2cf66)}
+.st .s{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--el);border-radius:4px}
+.bar b{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--bg)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+section.card{margin-top:18px}
+.els{display:flex;flex-wrap:wrap;gap:8px}.els button{display:flex;gap:8px;align-items:center}
+.els button[aria-pressed=true]{border-color:var(--el);box-shadow:0 0 0 2px var(--el) inset}
+.frag{display:flex;flex-wrap:wrap;gap:6px}.frag button{min-height:36px;padding:4px 10px;font-size:14px;border-radius:999px}
+.frag button[aria-pressed=true]{background:var(--el);color:#fff;border-color:var(--el)}
+.warn{color:var(--warn);font-size:14px;margin:6px 0 0}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+input[type=range]{padding:0;min-height:32px;accent-color:var(--el);border:0;background:none}
+.modp{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.modp input{margin-bottom:6px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(640px,92vw);width:100%}
+dialog::backdrop{background:#0008}
+.bung ol{padding-left:20px;margin:6px 0}.bung li{margin:4px 0}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.empty{color:var(--mute);padding:20px;text-align:center}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+@media (prefers-reduced-motion:no-preference){.sheet{transition:background .4s}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mes builds Destiny 2</h1>
+    <div id="status">Chargement…</div>
+  </div>
+  <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
+</header>
+<main>
+  <aside>
+    <div class="row"><button class="pri" id="new">Nouveau build</button><button id="dup" class="ghost">Dupliquer</button></div>
+    <div style="margin-top:12px"><label for="q">Rechercher</label><input id="q" placeholder="Nom, exotique, activité…"></div>
+    <div style="margin-top:8px"><label for="fa">Activité</label><select id="fa"></select></div>
+    <div class="list" id="list"></div>
+    <div class="row" style="margin-top:14px"><button class="sm ghost" id="exp">Exporter (copier)</button><button class="sm ghost" id="imp">Importer</button></div>
+  </aside>
+  <div>
+    <div id="sheet"></div>
+    <div id="editor"></div>
+    <section class="card bung" id="bungie"></section>
+  </div>
+</main>
+<dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt"></h2><div id="dlgb"></div><div class="row" style="justify-content:flex-end;margin-top:12px" id="dlga"></div></form></dialog>
+<script>
+{
+// ---------- Configuration Bungie (à remplir quand l'appli sera hébergée hors de claude.ai) ----------
+const BUNGIE = { apiKey: "", clientId: "" };
+
+const D = {"subclasses":{"titan":{"arc":{"name":"Frappeur","super":["Fists of Havoc","Thundercrash"],"aspect":["Juggernaut","Knockout","Storm's Keep","Touch of Thunder"],"grenade":["Arcbolt Grenade","Flashbang Grenade","Flux Grenade","Lightning Grenade","Pulse Grenade","Skip Grenade","Storm Grenade"],"melee":["Ballistic Slam","Seismic Strike","Thunderclap"],"classAbility":["Rally Barricade","Thruster","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]},"solar":{"name":"Brise-soleil","super":["Burning Maul","Hammer of Sol"],"aspect":["Consecration","Roaring Flames","Shieldburst","Sol Invictus"],"grenade":["Firebolt Grenade","Fusion Grenade","Healing Grenade","Incendiary Grenade","Solar Grenade","Swarm Grenade","Thermite Grenade","Tripmine Grenade"],"melee":["Hammer Strike","Throwing Hammer"],"classAbility":["Rally Barricade","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]},"void":{"name":"Sentinelle","super":["Sentinel Shield","Twilight Arsenal","Ward of Dawn"],"aspect":["Bastion","Controlled Demolition","Offensive Bulwark","Unbreakable"],"grenade":["Axion Bolt","Magnetic Grenade","Scatter Grenade","Suppressor Grenade","Void Spike","Void Wall","Vortex Grenade"],"melee":["Shield Bash","Shield Throw"],"classAbility":["Rally Barricade","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]},"strand":{"name":"Berserker","super":["Bladefury"],"aspect":["Banner of War","Drengr's Lash","Flechette Storm","Into the Fray"],"grenade":["Grapple","Shackle Grenade","Slicewire Grenade","Threadling Grenade"],"melee":["Frenzied Blade"],"classAbility":["Rally Barricade","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]},"stasis":{"name":"Béhémoth","super":["Glacial Quake"],"aspect":["Cryoclasm","Diamond Lance","Howl of the Storm","Tectonic Harvest"],"grenade":["Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Shatter Grenade"],"melee":["Shiver Strike"],"classAbility":["Rally Barricade","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]},"prismatic":{"name":"Prismatique","super":["Bladefury","Glacial Quake","Hammer of Sol","Thundercrash","Twilight Arsenal"],"aspect":["Consecration","Diamond Lance","Drengr's Lash","Knockout","Unbreakable"],"grenade":["Arcbolt Grenade","Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Grapple","Healing Grenade","Magnetic Grenade","Pulse Grenade","Shackle Grenade","Storm Grenade","Suppressor Grenade","Swarm Grenade","Thermite Grenade","Threadling Grenade","Vortex Grenade"],"melee":["Frenzied Blade","Hammer Strike","Shield Throw","Shiver Strike","Thunderclap"],"classAbility":["Rally Barricade","Thruster","Towering Barricade"],"movement":["Catapult Lift","High Lift","Strafe Lift"]}},"hunter":{"arc":{"name":"Arcastrider","super":["Arc Staff","Gathering Storm","Storm's Edge"],"aspect":["Ascension","Flow State","Lethal Current","Tempest Strike"],"grenade":["Arcbolt Grenade","Flashbang Grenade","Flux Grenade","Lightning Grenade","Pulse Grenade","Skip Grenade","Storm Grenade"],"melee":["Combination Blow","Disorienting Blow"],"classAbility":["Gambler's Dodge","Marksman's Dodge"],"movement":["Blink","High Jump","Strafe Jump","Triple Jump"]},"solar":{"name":"Pistolero","super":["Blade Barrage","Golden Gun Deadshot","Golden Gun Marksman"],"aspect":["Crackshot","Gunpowder Gamble","Knock 'Em Down","On Your Mark"],"grenade":["Firebolt Grenade","Fusion Grenade","Healing Grenade","Incendiary Grenade","Solar Grenade","Swarm Grenade","Thermite Grenade","Tripmine Grenade"],"melee":["Knife Trick","Lightweight Knife","Proximity Explosive Knife","Weighted Throwing Knife"],"classAbility":["Acrobat's Dodge","Gambler's Dodge","Marksman's Dodge"],"movement":["High Jump","Strafe Jump","Triple Jump"]},"void":{"name":"Arpenteur nocturne","super":["Shadowshot Deadfall","Shadowshot Moebius Quiver","Spectral Blades"],"aspect":["On the Prowl","Stylish Executioner","Trapper's Ambush","Vanishing Step"],"grenade":["Axion Bolt","Magnetic Grenade","Scatter Grenade","Suppressor Grenade","Void Spike","Void Wall","Vortex Grenade"],"melee":["Phantom Surge","Snare Bomb"],"classAbility":["Gambler's Dodge","Marksman's Dodge"],"movement":["High Jump","Strafe Jump","Triple Jump"]},"strand":{"name":"Filocoureur","super":["Silkstrike"],"aspect":["Ensnaring Slam","Threaded Specter","Whirling Maelstrom","Widow's Silk"],"grenade":["Grapple","Shackle Grenade","Slicewire Grenade","Threadling Grenade"],"melee":["Threaded Spike"],"classAbility":["Gambler's Dodge","Marksman's Dodge"],"movement":["High Jump","Strafe Jump","Triple Jump"]},"stasis":{"name":"Revenant","super":["Silence and Squall"],"aspect":["Grim Harvest","Shatterdive","Touch of Winter","Winter's Shroud"],"grenade":["Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Shatter Grenade"],"melee":["Withering Blade"],"classAbility":["Gambler's Dodge","Marksman's Dodge"],"movement":["High Jump","Strafe Jump","Triple Jump"]},"prismatic":{"name":"Prismatique","super":["Golden Gun Marksman","Shadowshot Deadfall","Silence and Squall","Silkstrike","Storm's Edge"],"aspect":["Ascension","Gunpowder Gamble","Stylish Executioner","Threaded Specter","Winter's Shroud"],"grenade":["Arcbolt Grenade","Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Grapple","Healing Grenade","Magnetic Grenade","Pulse Grenade","Shackle Grenade","Storm Grenade","Suppressor Grenade","Swarm Grenade","Thermite Grenade","Threadling Grenade","Vortex Grenade"],"melee":["Combination Blow","Knife Trick","Snare Bomb","Threaded Spike","Withering Blade"],"classAbility":["Acrobat's Dodge","Gambler's Dodge","Marksman's Dodge"],"movement":["Blink","High Jump","Strafe Jump","Triple Jump"]}},"warlock":{"arc":{"name":"Invocateur de tempête","super":["Chaos Reach","Stormtrance"],"aspect":["Arc Soul","Electrostatic Mind","Ionic Sentry","Lightning Surge"],"grenade":["Arcbolt Grenade","Flashbang Grenade","Flux Grenade","Lightning Grenade","Pulse Grenade","Skip Grenade","Storm Grenade"],"melee":["Ball Lightning","Chain Lightning"],"classAbility":["Empowering Rift","Healing Rift"],"movement":["Balanced Glide","Burst Glide","Strafe Glide"]},"solar":{"name":"Lame de l'aube","super":["Daybreak","Song of Flame","Well of Radiance"],"aspect":["Heat Rises","Hellion","Icarus Dash","Touch of Flame"],"grenade":["Firebolt Grenade","Fusion Grenade","Healing Grenade","Incendiary Grenade","Solar Grenade","Swarm Grenade","Thermite Grenade","Tripmine Grenade"],"melee":["Celestial Fire","Incinerator Snap"],"classAbility":["Empowering Rift","Healing Rift","Phoenix Dive"],"movement":["Balanced Glide","Burst Glide","Strafe Glide"]},"void":{"name":"Arpenteur du Néant","super":["Nova Bomb Cataclysm","Nova Bomb Vortex","Nova Warp"],"aspect":["Chaos Accelerant","Child of the Old Gods","Feed the Void","Soul Siphon"],"grenade":["Axion Bolt","Magnetic Grenade","Scatter Grenade","Suppressor Grenade","Void Spike","Void Wall","Vortex Grenade"],"melee":["Pocket Singularity"],"classAbility":["Empowering Rift","Healing Rift"],"movement":["Balanced Glide","Blink","Burst Glide","Strafe Glide"]},"strand":{"name":"Tisseur de couvée","super":["Needlestorm"],"aspect":["Mindspun Invocation","The Wanderer","Weaver's Call","Weavewalk"],"grenade":["Grapple","Shackle Grenade","Slicewire Grenade","Threadling Grenade"],"melee":["Arcane Needle"],"classAbility":["Empowering Rift","Healing Rift"],"movement":["Balanced Glide","Burst Glide","Strafe Glide"]},"stasis":{"name":"Lieur d'ombres","super":["Winter's Wrath"],"aspect":["Bleak Watcher","Frostpulse","Glacial Harvest","Iceflare Bolts"],"grenade":["Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Shatter Grenade"],"melee":["Penumbral Blast"],"classAbility":["Empowering Rift","Healing Rift"],"movement":["Balanced Glide","Burst Glide","Strafe Glide"]},"prismatic":{"name":"Prismatique","super":["Needlestorm","Nova Bomb Cataclysm","Song of Flame","Stormtrance","Winter's Wrath"],"aspect":["Bleak Watcher","Feed the Void","Hellion","Lightning Surge","Weaver's Call"],"grenade":["Arcbolt Grenade","Coldsnap Grenade","Duskfield Grenade","Glacier Grenade","Grapple","Healing Grenade","Magnetic Grenade","Pulse Grenade","Shackle Grenade","Storm Grenade","Suppressor Grenade","Swarm Grenade","Thermite Grenade","Threadling Grenade","Vortex Grenade"],"melee":["Arcane Needle","Chain Lightning","Incinerator Snap","Penumbral Blast","Pocket Singularity"],"classAbility":["Empowering Rift","Healing Rift","Phoenix Dive"],"movement":["Balanced Glide","Blink","Burst Glide","Strafe Glide"]}}},"fragments":{"prismatic":["Facet of Awakening","Facet of Balance","Facet of Blessing","Facet of Bravery","Facet of Command","Facet of Courage","Facet of Dawn","Facet of Defiance","Facet of Devotion","Facet of Dominance","Facet of Generosity","Facet of Grace","Facet of Honor","Facet of Hope","Facet of Justice","Facet of Mending","Facet of Protection","Facet of Purpose","Facet of Ruin","Facet of Sacrifice","Facet of Solitude"],"solar":["Ember of Ashes","Ember of Beams","Ember of Benevolence","Ember of Blistering","Ember of Char","Ember of Combustion","Ember of Empyrean","Ember of Eruption","Ember of Mercy","Ember of Resolve","Ember of Searing","Ember of Singeing","Ember of Solace","Ember of Tempering","Ember of Torches","Ember of Wonder"],"stasis":["Whisper of Bonds","Whisper of Chains","Whisper of Chill","Whisper of Conduction","Whisper of Durance","Whisper of Fissures","Whisper of Fractures","Whisper of Hedrons","Whisper of Hunger","Whisper of Impetus","Whisper of Refraction","Whisper of Rending","Whisper of Reversal","Whisper of Rime","Whisper of Shards","Whisper of Torment"],"arc":["Spark of Amplitude","Spark of Beacons","Spark of Brilliance","Spark of Discharge","Spark of Feedback","Spark of Focus","Spark of Frequency","Spark of Haste","Spark of Instinct","Spark of Ions","Spark of Magnitude","Spark of Momentum","Spark of Recharge","Spark of Resistance","Spark of Shock","Spark of Volts"],"void":["Echo of Cessation","Echo of Dilation","Echo of Domineering","Echo of Exchange","Echo of Expulsion","Echo of Harvest","Echo of Instability","Echo of Leeching","Echo of Obscurity","Echo of Persistence","Echo of Provision","Echo of Remnants","Echo of Reprisal","Echo of Starvation","Echo of Undermining","Echo of Vigilance"],"strand":["Thread of Ascent","Thread of Binding","Thread of Continuity","Thread of Evolution","Thread of Finality","Thread of Fury","Thread of Generation","Thread of Isolation","Thread of Mind","Thread of Propagation","Thread of Rebirth","Thread of Transmutation","Thread of Warding","Thread of Wisdom"]},"mods":{"helmet":["Arc Siphon","Arc Stasis Dual Siphon","Arc Strand Siphon Combo","Arc Targeting","Ashes to Assets","Dynamo","Hands on","Harmonic Siphon","Harmonic Targeting","Heavy Ammo Finder","Heavy Ammo Scout","In Flight Compensator","Kinetic Charge Siphon","Kinetic Entropy Siphon","Kinetic Siphon","Kinetic Targeting","Kinetic Thermal Siphon","Power Preservation","Powerful Friends","Radiant Light","Solar Siphon","Solar Strand Dual Siphon","Solar Targeting","Special Ammo Finder","Special Ammo Scout","Stasis Siphon","Stasis Targeting","Strand Siphon","Strand Targeting","Super Font","Thermodynamic Siphon","Void Siphon","Void Stasis Dual Siphon","Void Strand Dual Siphon","Void Targeting"],"raid":["Aggressive Oracle Disruptor","Anti Oracle","Anti Praetorian","Arm's Reach","Benevolent Overflow","Brimming With Exhaustion","Cabal Extinguisher","Chill Out","Chomping At the Stem","Distorted Glyphkeeper","Dreambane","Electrified Conductor","Enhanced Nightmare Banisher","Enhanced Nightmare Breaker","Enhanced Nightmare Crusher","Enhanced Operator Augment","Enhanced Relay Defender","Enhanced Resistant Tether","Enhanced Scanner Augment","Enhanced Suppressor Augment","Enhanced Voltaic Ammo Collector","Enhanced Voltaic Mote Collector","Focused Darkness","Focused Light","Herd Thinner","High Tier Elimination","Into the Light","Mortal Medicine King's Fall","Nightmare Banisher","Nightmare Breaker","Nightmare Crusher","Old Gods Boon King's Fall","Persistent Resonance","Precise Jolts","Precise Oracle Disruptor","Radiant Heat","Rapid Oracle Disruptor","Refreshing Thirst","Relay Defender","Release Recover","Resistant Tether","Run For Your Life King's Fall","Shocked Glyphkeeper","Siphoned Glyphkeeper","Smoldering Glyphkeeper","Stacked","Stagnant Glyphkeeper","Stoic When Panicked","Superstructure Defender","Superstructure Medic","Superstructure Striker","Supreme Nightmare Banisher","Supreme Nightmare Breaker","Supreme Nightmare Crusher","Taken Armaments","Taken Barrier","Taken Invigoration","Taken Repurposing","Tangled Up","Umbral Hastening","Umbral Recharge","Umbral Sharpening","Vex Breaker","Vex Destroyer","Vex Striker","Violent Pour","Volatile Volleys","Voltaic Ammo Collector","Voltaic Mote Collector","Will of Light Arc King's Fall","Will of Light Kinetic King's Fall","Will of Light Solar King's Fall","Will of Light Stasis King's Fall","Will of Light Void King's Fall"],"class":["Benevolent Finisher","Bomber","Bulwark Finisher","Class Font","Distribution","Empowered Finish","Explosive Finisher","Healthy Finisher","One Two Finisher","Outreach","Powerful Attraction","Proximity Ward","Reaper","Restorative Finisher","Snapload Finisher","Special Finisher","Time Dilation","Utility Finisher","Utility Kickstart"],"legs":["Absolution","Arc Holster","Arc Scavenger","Arc Weapon Surge","Better Already","Elemental Charge","Enhanced Athletics","Harmonic Holster","Harmonic Scavenger","Innervation","Insulation","Invigoration","Kinetic Holster","Kinetic Scavenger","Kinetic Weapon Surge","Orbs of Restoration","Recuperation","Solar Holster","Solar Scavenger","Solar Weapon Surge","Stacks on Stacks","Stasis Holster","Stasis Scavenger","Stasis Weapon Surge","Strand Holster","Strand Scavenger","Strand Weapon Surge","Void Holster","Void Scavenger","Void Weapon Surge","Weapons Font"],"arms":["Arc Dexterity","Arc Loader","Bolstering Detonation","Fastball","Firepower","Focusing Strike","Grenade Font","Grenade Kickstart","Harmonic Dexterity","Harmonic Loader","Heavy Handed","Impact Induction","Kinetic Dexterity","Kinetic Loader","Melee Font","Melee Kickstart","Momentum Transfer","Shield Break Charge","Solar Dexterity","Solar Loader","Stasis Dexterity","Stasis Loader","Strand Dexterity","Strand Loader","Void Dexterity","Void Loader"],"set":["Accretion","Aion Adapter","Aion Renewal","Bushido","Disaster Corps","Ferropotent","Iron Panoply","Last Discipline","Lustrous","New Demotic","Sage Protector","Shrewd Survivor","Smoke Jumper","Swordmaster","Techsec","Thriving Survivor","Twofold Crown","Wayward Psyche","Wild Anthem"],"chest":["Arc Ammo Generation","Arc Resistance","Charged Up","Concussive Dampener","Emergency Reinforcement","Harmonic Ammo Generation","Harmonic Resistance","Health Font","Kinetic Ammo Generation","Lucent Blades","Melee Damage Resistance","Sniper Damage Resistance","Solar Ammo Generation","Solar Resistance","Stasis Ammo Generation","Stasis Resistance","Strand Ammo Generation","Strand Resistance","Unflinching Arc Aim","Unflinching Harmonic Aim","Unflinching Kinetic Aim","Unflinching Solar Aim","Unflinching Stasis Aim","Unflinching Strand Aim","Unflinching Void Aim","Void Ammo Generation","Void Resistance"],"general":["Class","Grenade","Health","Melee","Minor Class","Minor Grenade","Minor Health","Minor Melee","Minor Super","Minor Weapons","Riven's Curse","Super","Transcendent Blessing","Weapons"]},"exoticWeapons":[{"n":"Ace of Spades","t":"Hand Cannon"},{"n":"Ager's Scepter","t":"Trace Rifle"},{"n":"Alethonym","t":"Grenade Launcher"},{"n":"Anarchy","t":"Grenade Launcher"},{"n":"Arbalest","t":"Linear Fusion Rifle"},{"n":"Bad Juju","t":"Pulse Rifle"},{"n":"Barrow Dyad","t":"Submachine Gun"},{"n":"Bastion","t":"Fusion Rifle"},{"n":"Black Talon","t":"Sword"},{"n":"Borealis","t":"Sniper Rifle"},{"n":"Buried Bloodline","t":"Sidearm"},{"n":"Centrifuse","t":"Auto Rifle"},{"n":"Cerberus+1","t":"Auto Rifle"},{"n":"Choir of One","t":"Auto Rifle"},{"n":"Cloudstrike","t":"Sniper Rifle"},{"n":"Coldheart","t":"Trace Rifle"},{"n":"Collective Obligation","t":"Pulse Rifle"},{"n":"Conditional Finality","t":"Shotgun"},{"n":"Crimson","t":"Hand Cannon"},{"n":"Cryosthesia 77K","t":"Sidearm"},{"n":"Cull's Shadow","t":"Fusion Rifle"},{"n":"D.A.R.C.I.","t":"Sniper Rifle"},{"n":"Dead Man's Tale","t":"Scout Rifle"},{"n":"Dead Messenger","t":"Grenade Launcher"},{"n":"Delicate Tomb","t":"Fusion Rifle"},{"n":"Deterministic Chaos","t":"Machine Gun"},{"n":"Devil's Ruin","t":"Sidearm"},{"n":"Divinity","t":"Trace Rifle"},{"n":"Dragon's Breath","t":"Rocket Launcher"},{"n":"Duality","t":"Shotgun"},{"n":"Edge of Action","t":"Glaive"},{"n":"Edge of Concurrence","t":"Glaive"},{"n":"Edge of Intent","t":"Glaive"},{"n":"Ergo Sum","t":"Sword"},{"n":"Eriana's Vow","t":"Hand Cannon"},{"n":"Euphony","t":"Linear Fusion Rifle"},{"n":"Ex Diris","t":"Grenade Launcher"},{"n":"Eyes of Tomorrow","t":"Rocket Launcher"},{"n":"Fafnir","t":"Linear Fusion Rifle"},{"n":"Fighting Lion","t":"Grenade Launcher"},{"n":"Final Warning","t":"Sidearm"},{"n":"Finality's Auger","t":"Linear Fusion Rifle"},{"n":"Forerunner","t":"Sidearm"},{"n":"Gjallarhorn","t":"Rocket Launcher"},{"n":"Grand Overture","t":"Machine Gun"},{"n":"Graviton Lance","t":"Pulse Rifle"},{"n":"Graviton Spike","t":"Hand Cannon"},{"n":"Hard Light","t":"Auto Rifle"},{"n":"Hawkmoon","t":"Hand Cannon"},{"n":"Heartshadow","t":"Sword"},{"n":"Heir Apparent","t":"Machine Gun"},{"n":"Heirloom","t":"Combat Bow"},{"n":"Hierarchy of Needs","t":"Combat Bow"},{"n":"Ice Breaker","t":"Sniper Rifle"},{"n":"Izanagi's Burden","t":"Sniper Rifle"},{"n":"Jotunn","t":"Fusion Rifle"},{"n":"Khvostov 7G-0X","t":"Auto Rifle"},{"n":"Le Monarque","t":"Combat Bow"},{"n":"Legend of Acrius","t":"Shotgun"},{"n":"Leviathan's Breath","t":"Combat Bow"},{"n":"Lodestar","t":"Trace Rifle"},{"n":"Lord of Wolves","t":"Shotgun"},{"n":"Lorentz Driver","t":"Linear Fusion Rifle"},{"n":"Lumina","t":"Hand Cannon"},{"n":"Malfeasance","t":"Hand Cannon"},{"n":"Merciless","t":"Fusion Rifle"},{"n":"Microcosm","t":"Trace Rifle"},{"n":"MIDA Multi-Tool","t":"Scout Rifle"},{"n":"Monte Carlo","t":"Auto Rifle"},{"n":"Necrochasm","t":"Auto Rifle"},{"n":"New Land Beyond","t":"Sniper Rifle"},{"n":"New Malpais","t":"Pulse Rifle"},{"n":"No Time to Explain","t":"Pulse Rifle"},{"n":"One Thousand Voices","t":"Fusion Rifle"},{"n":"Osteo Striga","t":"Submachine Gun"},{"n":"Outbreak Perfected","t":"Pulse Rifle"},{"n":"Parasite","t":"Grenade Launcher"},{"n":"Polaris Lance","t":"Scout Rifle"},{"n":"Praxic Blade","t":"Sword"},{"n":"Prometheus Lens","t":"Trace Rifle"},{"n":"Quicksilver Storm","t":"Auto Rifle"},{"n":"Rat King","t":"Sidearm"},{"n":"Red Death Reformed","t":"Pulse Rifle"},{"n":"Revision Zero","t":"Pulse Rifle"},{"n":"Riskrunner","t":"Submachine Gun"},{"n":"Ruinous Effigy","t":"Trace Rifle"},{"n":"Salvation's Grip","t":"Grenade Launcher"},{"n":"Service of Luzaku","t":"Machine Gun"},{"n":"Skyburner's Oath","t":"Scout Rifle"},{"n":"Slayer's Fang","t":"Shotgun"},{"n":"Sleeper Simulant","t":"Linear Fusion Rifle"},{"n":"Still Hunt","t":"Sniper Rifle"},{"n":"Sturm","t":"Hand Cannon"},{"n":"Sunshot","t":"Hand Cannon"},{"n":"SUROS Regime","t":"Auto Rifle"},{"n":"Sweet Business","t":"Auto Rifle"},{"n":"Symmetry","t":"Scout Rifle"},{"n":"Tarrabah","t":"Submachine Gun"},{"n":"Telesto","t":"Fusion Rifle"},{"n":"Tessellation","t":"Fusion Rifle"},{"n":"The Chaperone","t":"Shotgun"},{"n":"The Colony","t":"Grenade Launcher"},{"n":"The Fourth Horseman","t":"Shotgun"},{"n":"The Huckleberry","t":"Submachine Gun"},{"n":"The Jade Rabbit","t":"Scout Rifle"},{"n":"The Lament","t":"Sword"},{"n":"The Last Word","t":"Hand Cannon"},{"n":"The Manticore","t":"Submachine Gun"},{"n":"The Navigator","t":"Trace Rifle"},{"n":"The Prospector","t":"Grenade Launcher"},{"n":"The Queenbreaker","t":"Linear Fusion Rifle"},{"n":"The Wardcliff Coil","t":"Rocket Launcher"},{"n":"Third Iteration","t":"Scout Rifle"},{"n":"Thorn","t":"Hand Cannon"},{"n":"Thunderlord","t":"Machine Gun"},{"n":"Ticuu's Divination","t":"Combat Bow"},{"n":"Tommy's Matchbook","t":"Auto Rifle"},{"n":"Touch of Malice","t":"Scout Rifle"},{"n":"Tractor Cannon","t":"Shotgun"},{"n":"Traveler's Chosen","t":"Sidearm"},{"n":"Trespasser","t":"Sidearm"},{"n":"Trinity Ghoul","t":"Combat Bow"},{"n":"Truth","t":"Rocket Launcher"},{"n":"Turncoat","t":"Hand Cannon"},{"n":"Two-Tailed Fox","t":"Rocket Launcher"},{"n":"Verglas Curve","t":"Combat Bow"},{"n":"Vex Mythoclast","t":"Fusion Rifle"},{"n":"Vexcalibur","t":"Glaive"},{"n":"Vigilance Wing","t":"Pulse Rifle"},{"n":"Wavesplitter","t":"Trace Rifle"},{"n":"Whirling Ovation","t":"Rocket Launcher"},{"n":"Whisper of the Worm","t":"Sniper Rifle"},{"n":"Wicked Implement","t":"Scout Rifle"},{"n":"Winterbite","t":"Glaive"},{"n":"Wish Ender","t":"Combat Bow"},{"n":"Wishkeeper","t":"Combat Bow"},{"n":"Witherhoard","t":"Grenade Launcher"},{"n":"Wolfsbane","t":"Sword"},{"n":"Worldline Zero","t":"Sword"},{"n":"Xenophage","t":"Machine Gun"}],"exoticArmor":{"titan":["Abeyant Leap","Antaeus Wards","Arbor Warden","Armamentarium","Cadmus Ridge Lancecap","Cuirass of the Falling Star","Doom Fang Pauldron","Dunemarchers","Eternal Warrior","Hallowfire Heart","Hazardous Propulsion","Heart of Inmost Light","Helm of Saint-14","Hoarfrost-Z","Icefall Mantle","Khepri's Horn","Lion Rampant","Loreley Splendor Helm","Mk. 44 Stand Asides","Path of Burning Steps","Peregrine Greaves","Phoenix Cradle","Point-Contact Cannon Brace","Precious Scars","Pyrogale Gauntlets","Second Chance","Severance Enclosure","Stoicism","Synthoceps","Ursa Furiosa","Wishful Ignorance","Wormgod Caress"],"hunter":["Assassin's Cowl","Athrys's Embrace","Balance of Power","Blight Ranger","Caliban's Hand","Celestial Nighthawk","Cyrtarachne's Facade","Foetracer","Fr0st-EE5","Gifted Conviction","Graviton Forfeit","Gyrfalcon's Hauberk","Khepri's Sting","Knucklehead Radar","Liar's Handshake","Lucky Pants","Lucky Raspberry","Mechaneer's Tricksleeves","Mothkeeper's Wraps","Oathkeeper","Omnioculus","Ophidia Spathe","Orpheus Rig","Raiden Flux","Raiju's Harness","Relativism","Renewal Grasps","Sealed Ahamkara Grasps","Shards of Galanor","Sixth Coyote","Speedloader Slacks","St0mp-EE5","Star-Eater Scales","The Bombardiers","The Dragon's Shadow","Triton Vice","Wormhusk Crown","Young Ahamkara's Spine"],"warlock":["Apotheosis Veil","Astrocyte Verse","Ballidorse Wrathweavers","Boots of the Assembler","Briarbinds","Cenotaph Mask","Chromatic Fire","Claws of Ahamkara","Contraverse Hold","Crown of Tempests","Dawn Chorus","Eye of Another World","Fallen Sunstar","Felwinter's Helm","Geomag Stabilizers","Getaway Artist","Karnstein Armlets","Lunafaction Boots","Mantle of Battle Harmony","Mataiodoxía","Necrotic Grip","Nezarec's Sin","Ophidian Aspect","Osmiomancy Gloves","Phoenix Protocol","Promethium Spur","Rime-coat Raiment","Secant Filaments","Skull of Dire Ahamkara","Solipsism","Speaker's Sight","Starfire Protocol","Stormdancer's Brace","Sunbracers","Swarmers","Transversive Steps","Verity's Brow","Vesper of Radius","Winter's Guile"]}};
+const CLS = { titan: "Titan", hunter: "Chasseur", warlock: "Arcaniste" };
+const EL = { solar:["Solaire","#f0722d"], arc:["Arc","#4fc3e8"], void:["Néant","#a46fc8"], stasis:["Stase","#4d7dff"], strand:["Filobscur","#2fbf6e"], prismatic:["Prismatique","#e0569f"] };
+const STATS = [["weapons","Armes"],["health","Santé"],["class","Classe"],["grenade","Grenade"],["super","Super"],["melee","Corps à corps"]];
+const ACT = ["Raid","Donjon","Nuit noire / Grandmaître","Contenu solo","Épreuves d'Osiris / JcJ","Exploration","Autre"];
+const SLOTS = [["helmet","Casque"],["arms","Gantelets"],["chest","Torse"],["legs","Jambes"],["class","Objet de classe"]];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const $ = id => document.getElementById(id);
+
+const S = { cls: "hunter", builds: [], cur: null, q: "", fa: "", store: "local", col: null, writes: {} };
+
+function blank(cls) {
+  return { id: uid(), cls, name: "Nouveau build", activity: "Raid", element: "solar", super: "", grenade: "", melee: "", classAbility: "", movement: "",
+    aspects: ["", ""], fragments: [], exoticArmor: "", weapons: { kinetic: "", energy: "", power: "" },
+    stats: { weapons: 0, health: 0, class: 0, grenade: 0, super: 0, melee: 0 },
+    mods: { helmet: ["","",""], arms: ["","",""], chest: ["","",""], legs: ["","",""], class: ["","",""] }, sets: ["", ""], notes: "", updated: Date.now() };
+}
+function examples() {
+  const h = Object.assign(blank("hunter"), { name: "Exemple : Pistolero Celestial", activity: "Raid", element: "solar", super: "Golden Gun Marksman", grenade: "Tripmine Grenade", melee: "Knife Trick", classAbility: "Marksman's Dodge", movement: "Triple Jump",
+    aspects: ["Knock 'Em Down", "Gunpowder Gamble"], fragments: ["Ember of Torches","Ember of Searing","Ember of Ashes","Ember of Resolve"], exoticArmor: "Celestial Nighthawk",
+    weapons: { kinetic: "", energy: "", power: "" }, stats: { weapons: 100, health: 70, class: 60, grenade: 50, super: 150, melee: 40 }, notes: "Exemple pour montrer la fiche. Modifie-le ou supprime-le.", example: true });
+  const t = Object.assign(blank("titan"), { name: "Exemple : Berserker Filobscur", activity: "Donjon", element: "strand", super: "Bladefury", grenade: "Grapple", melee: "Frenzied Blade", classAbility: "Rally Barricade", movement: "Catapult Lift",
+    aspects: ["Banner of War", "Flechette Storm"], fragments: ["Thread of Generation","Thread of Warding","Thread of Ascent"], exoticArmor: "Abeyant Leap",
+    stats: { weapons: 80, health: 100, class: 60, grenade: 40, super: 30, melee: 150 }, notes: "Exemple pour montrer la fiche.", example: true });
+  const w = Object.assign(blank("warlock"), { name: "Exemple : Prismatique Getaway", activity: "Nuit noire / Grandmaître", element: "prismatic", super: "Song of Flame", grenade: "Coldsnap Grenade", melee: "Arcane Needle", classAbility: "Healing Rift", movement: "Strafe Glide",
+    aspects: ["Feed the Void", "Bleak Watcher"], fragments: ["Facet of Purpose","Facet of Dawn","Facet of Courage","Facet of Grace"], exoticArmor: "Getaway Artist",
+    stats: { weapons: 70, health: 100, class: 80, grenade: 150, super: 30, melee: 20 }, notes: "Exemple pour montrer la fiche.", example: true });
+  return [h, t, w];
+}
+
+// ---------- Stockage ----------
+function cacheLocal() { try { localStorage.setItem("d2builds", JSON.stringify(S.builds)); } catch (e) {} }
+function readLocal() { try { return JSON.parse(localStorage.getItem("d2builds") || "null"); } catch (e) { return null; } }
+function setStatus(t) { $("status").textContent = t; }
+function persist(b) {
+  b.updated = Date.now(); delete b.example; cacheLocal();
+  if (!S.col) { setStatus("Enregistré sur cet appareil seulement"); return; }
+  const prev = S.writes[b.id] || Promise.resolve();
+  S.writes[b.id] = prev.then(() => S.col.doc(b.id).set(JSON.parse(JSON.stringify(b))))
+    .then(() => setStatus("Enregistré dans ton compte"))
+    .catch(e => setStatus(e && e.code === "quota_exceeded" ? "Stockage plein : supprime d'anciens builds" : "Pas enregistré en ligne (gardé sur cet appareil)"));
+}
+let tmr = null;
+function saveSoon(b) { setStatus("Modifications…"); clearTimeout(tmr); tmr = setTimeout(() => persist(b), 700); }
+function remove(b) {
+  S.builds = S.builds.filter(x => x.id !== b.id); cacheLocal();
+  if (S.col && !b.example) S.col.doc(b.id).delete().catch(() => {});
+}
+async function connectStore() {
+  try {
+    if (!window.claude || !claude.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) { setStatus("Enregistré sur cet appareil seulement"); return; }
+    const id = await user.id(); if (!id) return;
+    S.col = db.collection("data/users/" + id);
+    const t = setTimeout(() => setStatus("Ton compte ne répond pas encore : builds gardés sur cet appareil"), 10000);
+    const snap = await S.col.get(); clearTimeout(t);
+    const remote = snap.docs.map(d => d.data()).filter(Boolean).map(x => JSON.parse(JSON.stringify(x)));
+    if (remote.length) {
+      S.builds = remote; S.store = "db";
+    } else {
+      const loc = (readLocal() || []).filter(b => !b.example);
+      for (const b of loc) await S.col.doc(b.id).set(b);
+      if (!loc.length && !S.builds.length) S.builds = examples();
+    }
+    cacheLocal(); setStatus("Builds liés à ton compte Claude"); pickFirst(); renderAll();
+  } catch (e) { setStatus("Enregistré sur cet appareil seulement"); }
+}
+
+// ---------- Rendu ----------
+function curB() { return S.builds.find(b => b.id === S.cur); }
+function pickFirst() { const l = visible(); if (!curB() || curB().cls !== S.cls) S.cur = l[0] ? l[0].id : null; }
+function visible() {
+  const q = S.q.toLowerCase();
+  return S.builds.filter(b => b.cls === S.cls && (!S.fa || b.activity === S.fa) &&
+    (!q || JSON.stringify([b.name, b.activity, b.exoticArmor, b.weapons, b.aspects, b.super]).toLowerCase().includes(q)))
+    .sort((a, b) => b.updated - a.updated);
+}
+function renderTabs() {
+  $("tabs").innerHTML = Object.entries(CLS).map(([k, v]) => `<button aria-pressed="${k === S.cls}" data-c="${k}">${v}</button>`).join("");
+}
+function renderList() {
+  const l = visible();
+  $("list").innerHTML = l.length ? l.map(b => `<button class="bi" data-id="${esc(b.id)}" aria-current="${b.id === S.cur}"><span class="dot" style="background:${(EL[b.element]||EL.solar)[1]}"></span><span>${esc(b.name)}<small>${esc(b.activity)}${b.exoticArmor ? " · " + esc(b.exoticArmor) : ""}</small></span></button>`).join("")
+    : `<div class="empty">Aucun build pour ${CLS[S.cls]}${S.q || S.fa ? " avec ce filtre" : ""}.</div>`;
+}
+function emblem(el) {
+  const c = EL[el] ? EL[el][1] : "#888";
+  const fill = el === "prismatic" ? "url(#pg)" : c;
+  return `<svg class="emb" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0722d"/><stop offset=".33" stop-color="#4fc3e8"/><stop offset=".66" stop-color="#a46fc8"/><stop offset="1" stop-color="#2fbf6e"/></linearGradient></defs>
+  <polygon points="60,6 110,33 110,87 60,114 10,87 10,33" fill="${fill}" opacity=".18"/><polygon points="60,16 101,38 101,82 60,104 19,82 19,38" fill="none" stroke="${fill}" stroke-width="3"/>
+  <polygon points="60,30 84,60 60,90 36,60" fill="${fill}"/><polygon points="60,30 84,60 60,60" fill="#fff" opacity=".25"/></svg>`;
+}
+function renderSheet() {
+  const b = curB();
+  if (!b) { $("sheet").innerHTML = `<div class="card empty">Crée un build pour ${CLS[S.cls]} avec « Nouveau build ».</div>`; return; }
+  const sub = (D.subclasses[b.cls][b.element] || {}).name || "";
+  const tot = STATS.reduce((a, [k]) => a + (+b.stats[k] || 0), 0);
+  const exA = b.exoticArmor ? `<span class="chip ex">${esc(b.exoticArmor)}</span>` : "";
+  const ws = ["kinetic","energy","power"].map(k => b.weapons[k]).filter(Boolean).map(w => `<span class="chip${isExW(w) ? " ex" : ""}">${esc(w)}</span>`).join("");
+  $("sheet").innerHTML = `<div class="sheet">${emblem(b.element)}
+   <div><div class="meta">${CLS[b.cls]} · ${esc(EL[b.element][0])} · ${esc(sub)} · ${esc(b.activity)}${b.example ? " · exemple" : ""}</div>
+   <h2 style="font-size:32px;line-height:1.05;margin:4px 0 8px">${esc(b.name)}</h2>
+   <div><b>${esc(b.super || "Super à choisir")}</b></div>
+   <div class="chips">${b.aspects.filter(Boolean).map(a => `<span class="chip on">${esc(a)}</span>`).join("")}${b.fragments.map(f => `<span class="chip">${esc(f)}</span>`).join("")}</div>
+   <div class="chips">${exA}${ws}</div>
+   <div class="row"><button class="sm" id="copy">Copier en texte</button><button class="sm ghost" id="del">Supprimer</button></div></div>
+   <div class="st"><h3>Stats visées <span class="meta">(${tot} au total)</span></h3>${STATS.map(([k, n]) => `<div class="s"><span>${n}</span><span class="bar"><i style="width:${Math.min(100, (b.stats[k] || 0) / 2)}%"></i><b></b></span><span class="num">${b.stats[k] || 0}</span></div>`).join("")}<div class="note">Le trait central marque 100 : au-delà, chaque stat débloque ses bonus avancés.</div></div></div>`;
+}
+const isExW = n => D.exoticWeapons.some(w => w.n === n);
+function opts(list, val, ph) {
+  const has = list.includes(val);
+  return `<option value="">${ph}</option>` + (val && !has ? `<option selected>${esc(val)}</option>` : "") + list.map(x => `<option${x === val ? " selected" : ""}>${esc(x)}</option>`).join("");
+}
+function fragCap(b) { return b.element === "prismatic" ? 6 : 5; }
+function renderEditor() {
+  const b = curB(); if (!b) { $("editor").innerHTML = ""; return; }
+  const sc = D.subclasses[b.cls][b.element] || {};
+  const frs = D.fragments[b.element] || [];
+  const exW = D.exoticWeapons.map(w => `<option value="${esc(w.n)}">${esc(w.t)}</option>`).join("");
+  const nEx = ["kinetic","energy","power"].filter(k => isExW(b.weapons[k])).length;
+  const genMods = (D.mods.general || []).map(m => `<option value="${esc(m)}">`).join("");
+  $("editor").innerHTML = `
+  <section class="card"><div class="grid">
+    <div><label for="f-name">Nom du build</label><input id="f-name" data-f="name" value="${esc(b.name)}"></div>
+    <div><label for="f-act">Activité</label><select id="f-act" data-f="activity">${ACT.map(a => `<option${a === b.activity ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+  </div></section>
+  <section class="card"><h2>Sous-classe</h2>
+    <div class="els" role="group" aria-label="Élément">${Object.entries(EL).map(([k, [n, c]]) => `<button data-el="${k}" aria-pressed="${k === b.element}"><span class="dot" style="background:${c}"></span>${n}<small style="color:var(--mute)">${esc((D.subclasses[b.cls][k] || {}).name || "")}</small></button>`).join("")}</div>
+    <div class="grid" style="margin-top:14px">
+      <div><label for="f-super">Super</label><select id="f-super" data-f="super">${opts(sc.super || [], b.super, "Choisir…")}</select></div>
+      <div><label for="f-gr">Grenade</label><select id="f-gr" data-f="grenade">${opts(sc.grenade || [], b.grenade, "Choisir…")}</select></div>
+      <div><label for="f-me">Corps à corps</label><select id="f-me" data-f="melee">${opts(sc.melee || [], b.melee, "Choisir…")}</select></div>
+      <div><label for="f-cl">Capacité de classe</label><select id="f-cl" data-f="classAbility">${opts(sc.classAbility || [], b.classAbility, "Choisir…")}</select></div>
+      <div><label for="f-mv">Saut / mouvement</label><select id="f-mv" data-f="movement">${opts(sc.movement || [], b.movement, "Choisir…")}</select></div>
+      <div><label for="f-a0">Aspect 1</label><select id="f-a0" data-a="0">${opts(sc.aspect || [], b.aspects[0], "Choisir…")}</select></div>
+      <div><label for="f-a1">Aspect 2</label><select id="f-a1" data-a="1">${opts(sc.aspect || [], b.aspects[1], "Choisir…")}</select></div>
+    </div>
+    ${b.aspects[0] && b.aspects[0] === b.aspects[1] ? `<p class="warn">Les deux aspects sont identiques.</p>` : ""}
+    <h3 style="margin-top:16px">Fragments <span class="meta" id="fc">${b.fragments.length} / ${fragCap(b)}</span></h3>
+    <div class="frag">${frs.map(f => `<button data-fr="${esc(f)}" aria-pressed="${b.fragments.includes(f)}">${esc(f)}</button>`).join("")}</div>
+    <p class="hint">Le nombre réel d'emplacements dépend des aspects choisis (2 à 3 chacun en général). La limite affichée est une estimation.</p>
+  </section>
+  <section class="card"><h2>Exotique et armes</h2><div class="grid">
+    <div><label for="f-exa">Armure exotique</label><input id="f-exa" data-f="exoticArmor" list="l-exa" value="${esc(b.exoticArmor)}" placeholder="Ex. ${esc((D.exoticArmor[b.cls] || [""])[0])}"><datalist id="l-exa">${(D.exoticArmor[b.cls] || []).map(x => `<option value="${esc(x)}">`).join("")}</datalist></div>
+    ${[["kinetic","Arme cinétique"],["energy","Arme énergétique"],["power","Arme lourde"]].map(([k, n]) => `<div><label for="f-w-${k}">${n}</label><input id="f-w-${k}" data-w="${k}" list="l-exw" value="${esc(b.weapons[k])}" placeholder="Nom de l'arme"></div>`).join("")}
+    <datalist id="l-exw">${exW}</datalist></div>
+    ${nEx > 1 ? `<p class="warn">Une seule arme exotique peut être équipée à la fois.</p>` : ""}
+    <p class="hint">Les suggestions listent les armes exotiques. Tu peux taper n'importe quelle arme légendaire.</p>
+  </section>
+  <section class="card"><h2>Stats d'armure visées</h2><div class="grid">
+    ${STATS.map(([k, n]) => `<div><label for="f-s-${k}">${n} : <b id="v-${k}">${b.stats[k] || 0}</b></label><input type="range" id="f-s-${k}" data-s="${k}" min="0" max="200" step="5" value="${b.stats[k] || 0}"></div>`).join("")}
+  </div></section>
+  <section class="card"><h2>Mods et bonus de set</h2><div class="modp">
+    ${SLOTS.map(([k, n]) => `<div><h3>${n}</h3>${[0,1,2].map(i => `<input aria-label="${n}, mod ${i + 1}" data-m="${k}" data-i="${i}" list="l-m-${k}" value="${esc(b.mods[k][i])}" placeholder="${i === 0 ? "Mod de stat" : "Mod"}">`).join("")}<datalist id="l-m-${k}">${genMods}${(D.mods[k] || []).map(m => `<option value="${esc(m)}">`).join("")}</datalist></div>`).join("")}
+    <div><h3>Bonus de set</h3>${[0,1].map(i => `<input aria-label="Bonus de set ${i + 1}" data-set="${i}" list="l-set" value="${esc(b.sets[i])}" placeholder="Set ${i + 1}">`).join("")}<datalist id="l-set">${(D.mods.set || []).map(m => `<option value="${esc(m)}">`).join("")}</datalist><p class="hint">2 ou 4 pièces d'un même set.</p></div>
+  </div></section>
+  <section class="card"><h2>Notes</h2><label for="f-notes">Rotation, rôle dans l'équipe, variantes</label><textarea id="f-notes" data-f="notes">${esc(b.notes)}</textarea></section>`;
+}
+function renderBungie() {
+  const ready = BUNGIE.apiKey && BUNGIE.clientId;
+  const tok = getTok();
+  let h = `<h2>Mes personnages Bungie</h2>`;
+  if (!ready) {
+    h += `<p>La connexion à ton compte Bungie est prête dans le code, mais cette page ne peut pas encore joindre bungie.net. Pour l'activer :</p>
+    <ol><li>Héberger l'appli sur un site à elle (les pages claude.ai bloquent les appels vers bungie.net).</li>
+    <li>Enregistrer l'appli sur <a href="https://www.bungie.net/en/Application">bungie.net/en/Application</a> (client OAuth « Public », URL de redirection = l'adresse du site).</li>
+    <li>Tu cliques sur « Se connecter avec Bungie » : la connexion se fait sur bungie.net, l'appli ne voit jamais ton mot de passe.</li></ol>
+    <p class="hint">Ensuite tes trois personnages s'affichent ici avec leur équipement, et un bouton crée un build à partir de ce que chacun porte.</p>`;
+  } else if (!tok) {
+    h += `<p>Connecte-toi sur bungie.net pour lire tes personnages et leur équipement.</p><button class="pri" id="blogin">Se connecter avec Bungie</button>`;
+  } else {
+    h += `<div class="row"><button id="bload">Charger mes personnages</button><button class="ghost sm" id="blogout">Se déconnecter</button></div><div id="bchars" class="chars"></div>`;
+  }
+  $("bungie").innerHTML = h;
+}
+function tint() { const b = curB(); const c = b && EL[b.element] ? EL[b.element][1] : "#f0722d"; document.documentElement.style.setProperty("--el", c); }
+function renderAll() { tint(); try { localStorage.setItem("d2cls", S.cls); } catch (e) {} renderTabs(); renderList(); renderSheet(); renderEditor(); }
+function selectEditorOnly() { renderList(); renderSheet(); }
+
+// ---------- Événements ----------
+$("tabs").addEventListener("click", e => { const c = e.target.closest("[data-c]"); if (!c) return; S.cls = c.dataset.c; S.cur = null; pickFirst(); renderAll(); });
+$("list").addEventListener("click", e => { const c = e.target.closest("[data-id]"); if (!c) return; S.cur = c.dataset.id; renderAll(); });
+$("q").addEventListener("input", e => { S.q = e.target.value; renderList(); });
+$("fa").innerHTML = `<option value="">Toutes</option>` + ACT.map(a => `<option>${a}</option>`).join("");
+$("fa").addEventListener("change", e => { S.fa = e.target.value; renderList(); });
+$("new").addEventListener("click", () => { const b = blank(S.cls); S.builds.push(b); S.cur = b.id; persist(b); renderAll(); $("f-name").focus(); $("f-name").select(); });
+$("dup").addEventListener("click", () => { const o = curB(); if (!o) return; const b = JSON.parse(JSON.stringify(o)); b.id = uid(); b.name = o.name + " (copie)"; S.builds.push(b); S.cur = b.id; persist(b); renderAll(); });
+$("sheet").addEventListener("click", e => {
+  const b = curB(); if (!b) return;
+  if (e.target.id === "del") ask("Supprimer ce build ?", `<p>« ${esc(b.name)} » sera supprimé.</p>`, [["Annuler"], ["Supprimer", () => { remove(b); S.cur = null; pickFirst(); renderAll(); }, true]]);
+  if (e.target.id === "copy") copyText(asText(b), e.target);
+});
+$("editor").addEventListener("click", e => {
+  const b = curB(); if (!b) return;
+  const el = e.target.closest("[data-el]");
+  if (el) { if (b.element !== el.dataset.el) { Object.assign(b, { element: el.dataset.el, super: "", grenade: "", melee: "", classAbility: "", movement: "", aspects: ["", ""], fragments: [] }); saveSoon(b); renderAll(); } return; }
+  const fr = e.target.closest("[data-fr]");
+  if (fr) {
+    const f = fr.dataset.fr, i = b.fragments.indexOf(f);
+    if (i >= 0) b.fragments.splice(i, 1); else if (b.fragments.length < fragCap(b)) b.fragments.push(f); else return;
+    fr.setAttribute("aria-pressed", b.fragments.includes(f)); $("fc").textContent = `${b.fragments.length} / ${fragCap(b)}`;
+    saveSoon(b); selectEditorOnly();
+  }
+});
+function onField(e) {
+  const b = curB(); if (!b) return; const t = e.target, d = t.dataset;
+  if (d.f) b[d.f] = t.value;
+  else if (d.a) b.aspects[+d.a] = t.value;
+  else if (d.w) b.weapons[d.w] = t.value;
+  else if (d.s) { b.stats[d.s] = +t.value; $("v-" + d.s).textContent = t.value; }
+  else if (d.m) b.mods[d.m][+d.i] = t.value;
+  else if (d.set) b.sets[+d.set] = t.value;
+  else return;
+  saveSoon(b); selectEditorOnly();
+  if (e.type === "change" && (d.a || d.w)) { const id = t.id; renderEditor(); const n = $(id); if (n) n.focus(); }
+}
+$("editor").addEventListener("input", onField);
+$("editor").addEventListener("change", onField);
+
+function asText(b) {
+  const L = [`${b.name} — ${CLS[b.cls]} ${EL[b.element][0]} (${b.activity})`, `Super : ${b.super || "-"}`,
+    `Capacités : ${[b.grenade, b.melee, b.classAbility, b.movement].filter(Boolean).join(", ") || "-"}`,
+    `Aspects : ${b.aspects.filter(Boolean).join(", ") || "-"}`, `Fragments : ${b.fragments.join(", ") || "-"}`,
+    `Exotique : ${b.exoticArmor || "-"}`, `Armes : ${["kinetic","energy","power"].map(k => b.weapons[k]).filter(Boolean).join(" / ") || "-"}`,
+    `Stats : ${STATS.map(([k, n]) => `${n} ${b.stats[k] || 0}`).join(", ")}`];
+  const m = SLOTS.map(([k, n]) => [n, b.mods[k].filter(Boolean)]).filter(x => x[1].length).map(([n, l]) => `${n} : ${l.join(", ")}`);
+  if (m.length) L.push("Mods : " + m.join(" ; "));
+  if (b.sets.some(Boolean)) L.push("Sets : " + b.sets.filter(Boolean).join(", "));
+  if (b.notes) L.push("Notes : " + b.notes);
+  return L.join("\n");
+}
+function copyText(txt, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "Copié"; setTimeout(() => btn.textContent = o, 1500); };
+  try { navigator.clipboard.writeText(txt).then(done, () => showText(txt)); } catch (e) { showText(txt); }
+}
+function showText(txt) { ask("Copie ce texte", `<textarea readonly style="min-height:240px">${esc(txt)}</textarea>`, [["Fermer"]]); }
+function ask(title, body, actions) {
+  $("dlgt").textContent = title; $("dlgb").innerHTML = body;
+  $("dlga").innerHTML = actions.map(([n, , pri], i) => `<button value="${i}" class="${pri ? "pri" : ""}">${n}</button>`).join("");
+  const dlg = $("dlg");
+  dlg.onclose = () => { const a = actions[+dlg.returnValue]; if (a && a[1]) a[1](); };
+  dlg.returnValue = ""; dlg.showModal();
+}
+$("exp").addEventListener("click", e => copyText(JSON.stringify(S.builds.filter(b => !b.example), null, 1), e.target));
+$("imp").addEventListener("click", () => ask("Importer des builds", `<label for="impt">Colle le texte exporté (JSON)</label><textarea id="impt" style="min-height:200px"></textarea><p class="hint" id="imperr"></p>`,
+  [["Annuler"], ["Importer", () => {
+    try {
+      const arr = JSON.parse($("impt").value); if (!Array.isArray(arr)) throw 0;
+      let n = 0;
+      for (const x of arr) { if (!x || !CLS[x.cls] || !EL[x.element]) continue; const b = Object.assign(blank(x.cls), x, { id: uid() }); S.builds.push(b); persist(b); n++; }
+      setStatus(`${n} build(s) importé(s)`); pickFirst(); renderAll();
+    } catch (e) { setStatus("Import impossible : le texte n'est pas un export valide"); }
+  }, true]]));
+
+// ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
+const BAPI = "https://www.bungie.net/Platform";
+function getTok() { try { const t = JSON.parse(sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
+async function bget(path, tok) {
+  const r = await fetch(BAPI + path, { headers: Object.assign({ "X-API-Key": BUNGIE.apiKey }, tok ? { Authorization: "Bearer " + tok.access } : {}) });
+  const j = await r.json(); if (j.ErrorCode !== 1) throw new Error(j.Message || "Erreur Bungie"); return j.Response;
+}
+async function oauthReturn() {
+  const p = new URLSearchParams(location.search); const code = p.get("code");
+  if (!code || !BUNGIE.clientId) return;
+  if (p.get("state") !== sessionStorage.getItem("bstate")) { setStatus("Connexion Bungie refusée (état invalide)"); return; }
+  const r = await fetch(BAPI + "/App/OAuth/Token/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "X-API-Key": BUNGIE.apiKey },
+    body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: BUNGIE.clientId }) });
+  const j = await r.json();
+  if (j.access_token) sessionStorage.setItem("btok", JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }));
+  history.replaceState(null, "", location.pathname);
+}
+const defCache = {};
+async function def(hash) {
+  if (defCache[hash]) return defCache[hash];
+  return defCache[hash] = bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${hash >>> 0}/?lc=fr`);
+}
+const BUCKET = { 1498876634: "kinetic", 2465295065: "energy", 953998645: "power", 3448274439: "helmet", 3551918588: "arms", 14239492: "chest", 20886954: "legs", 1585787867: "class", 3284755031: "subclass" };
+// Supposition : Armor 3.0 a gardé les anciens identifiants de stats dans le même ordre.
+const STATH = { 2996146975: "weapons", 392767087: "health", 1943323491: "class", 1735777505: "grenade", 144602215: "super", 4244567218: "melee" };
+const CLASSN = ["titan", "hunter", "warlock"];
+const SUBH = {2932390016:"arc",2550323932:"solar",2842471112:"void",242419885:"strand",613647804:"stasis",2328211300:"arc",2240888816:"solar",2453351420:"void",3785442599:"strand",873720784:"stasis",3168997075:"arc",3941205951:"solar",2849050827:"void",4204413574:"strand",3291545503:"stasis"};
+async function loadChars() {
+  const tok = getTok(); const box = $("bchars"); box.innerHTML = `<div class="empty">Lecture de ton profil…</div>`;
+  try {
+    const m = await bget("/User/GetMembershipsForCurrentUser/", tok);
+    const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
+    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=200,205,300,305`, tok);
+    const chars = Object.values(prof.characters.data);
+    box.innerHTML = chars.map(c => `<div class="card"><h3>${CLS[CLASSN[c.classType]]}</h3><div class="meta">Lumière ${c.light}</div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
+    box.onclick = e => { const b = e.target.closest("[data-imp]"); if (b) importChar(prof, b.dataset.imp, b); };
+  } catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+async function importChar(prof, cid, btn) {
+  btn.disabled = true; btn.textContent = "Import…";
+  try {
+    const c = prof.characters.data[cid]; const b = blank(CLASSN[c.classType]); b.name = "Équipement actuel"; b.activity = "Autre";
+    for (const [h, k] of Object.entries(STATH)) if (c.stats[h] != null) b.stats[k] = Math.min(200, c.stats[h]);
+    const items = prof.characterEquipment.data[cid].items; const socks = (prof.itemComponents.sockets || {}).data || {};
+    for (const it of items) {
+      const slot = BUCKET[it.bucketHash]; if (!slot) continue;
+      const d = await def(it.itemHash); const plugs = ((socks[it.itemInstanceId] || {}).sockets || []).filter(s => s.plugHash);
+      if (slot === "subclass") {
+        const n = d.displayProperties.name.toLowerCase();
+        b.element = SUBH[it.itemHash] || (/prism/.test(n) ? "prismatic" : guessEl(d));
+        for (const s of plugs) {
+          const pd = await def(s.plugHash); const id = (pd.plug || {}).plugCategoryIdentifier || ""; const nm = pd.displayProperties.name;
+          if (/supers/.test(id)) b.super = nm; else if (/aspects/.test(id)) b.aspects[b.aspects[0] ? 1 : 0] = nm; else if (/fragments/.test(id)) b.fragments.push(nm);
+          else if (/grenades/.test(id)) b.grenade = nm; else if (/melee/.test(id)) b.melee = nm; else if (/class_abilities/.test(id)) b.classAbility = nm; else if (/movement/.test(id)) b.movement = nm;
+        }
+      } else if (["kinetic","energy","power"].includes(slot)) b.weapons[slot] = d.displayProperties.name;
+      else {
+        if (d.inventory && d.inventory.tierType === 6) b.exoticArmor = d.displayProperties.name;
+        let i = 0;
+        for (const s of plugs) { const pd = await def(s.plugHash); const id = (pd.plug || {}).plugCategoryIdentifier || ""; if (/enhancements/.test(id) && !/empty|default/i.test(pd.displayProperties.name) && i < 3) b.mods[slot][i++] = pd.displayProperties.name; }
+      }
+    }
+    S.builds.push(b); S.cls = b.cls; S.cur = b.id; persist(b); renderAll(); btn.textContent = "Build créé";
+  } catch (e) { btn.textContent = "Échec : " + e.message; }
+}
+function guessEl(d) { const t = JSON.stringify(d.displayProperties).toLowerCase(); return /solaire|solar/.test(t) ? "solar" : /arc/.test(t) ? "arc" : /néant|void/.test(t) ? "void" : /filobscur|strand/.test(t) ? "strand" : /stase|stasis/.test(t) ? "stasis" : "solar"; }
+$("bungie").addEventListener("click", e => {
+  if (e.target.id === "blogin") { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
+  if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); renderBungie(); }
+  if (e.target.id === "bload") loadChars();
+});
+
+// ---------- Démarrage ----------
+const loc = readLocal();
+try { const c = localStorage.getItem("d2cls"); if (CLS[c]) S.cls = c; } catch (e) {}
+S.builds = Array.isArray(loc) && loc.length ? loc : examples();
+setStatus(Array.isArray(loc) && loc.length ? "Builds de cet appareil" : "Exemples affichés : crée ton premier build");
+pickFirst(); renderAll(); renderBungie();
+oauthReturn().then(renderBungie).catch(() => {});
+connectStore();
+}
+</script>
+</body>
+</html>

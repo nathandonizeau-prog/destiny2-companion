@@ -1,1 +1,14 @@
-# destiny2-companion
+# Destiny 2 Companion : gestionnaire de builds
+
+Appli web statique (un seul fichier `index.html`) pour préparer ses builds Destiny 2 : sous-classe, aspects, fragments, exotiques, armes, stats Armor 3.0, mods.
+
+## Connexion Bungie
+1. Créer une appli sur https://www.bungie.net/en/Application
+   - OAuth Client Type : **Public**
+   - Redirect URL : l'adresse GitHub Pages du site (ex. `https://<compte>.github.io/<depot>/`)
+   - Origin Header : `https://<compte>.github.io`
+   - Scope : lecture des données Destiny 2
+2. Recopier la **clé API** et l'**OAuth client_id** dans la constante `BUNGIE` en haut du script de `index.html`.
+   Ce ne sont pas des secrets : un client public les expose de toute façon dans le navigateur. Il n'y a pas de mot de passe et pas de client secret.
+
+Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) et de [d2-additional-info](https://github.com/DestinyItemManager/d2-additional-info).
