@@ -404,7 +404,7 @@ function route(){
   renderTabs();renderList();
 }
 document.addEventListener("click",ev=>{
-  const t=ev.target.closest("[data-t]");if(t){tab=t.dataset.t;q="";$("#q").value="";if(tab==="week"&&location.hash){history.replaceState(null,"",location.pathname+location.search);}route();return}
+  const t=ev.target.closest("[data-t]");if(t){tab=t.dataset.t;q="";$("#q").value="";if(tab==="week"){if(location.hash)history.replaceState(null,"",location.pathname+location.search);renderWeek();}renderTabs();renderList();return}
   const j=ev.target.closest("[data-j]");if(j){ev.preventDefault();document.getElementById(j.dataset.j)?.scrollIntoView({behavior:"smooth"});return}
   const b=ev.target.closest("[data-id]");if(b){if(location.hash==="#"+b.dataset.id)route();else location.hash=b.dataset.id;if(innerWidth<760)$("#detail").scrollIntoView({behavior:"smooth"})}
 });
