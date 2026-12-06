@@ -84,7 +84,7 @@ main{padding:14px max(3vw,14px) 60px}
 .stats{display:grid;gap:4px}
 .srow{display:grid;grid-template-columns:20px 100px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
 .srow input{accent-color:var(--el);padding:0;border:0;background:none;min-height:30px}.srow b{text-align:right;font-variant-numeric:tabular-nums}
-.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
+.eq{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.eq .hint{margin:0}#eqr{width:100%}.eql{margin:6px 0 0;padding-left:18px;font-size:13px}.eql li{margin:2px 0}.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
@@ -298,6 +298,7 @@ function renderDrawer() {
   dr.innerHTML = `<div class="dr-h">${subImg(b)}<input id="f-name" data-f="name" value="${esc(b.name)}" aria-label="Nom du build"><button class="ghost x" data-close aria-label="Fermer">✕</button></div>
   <div class="dr-a"><select id="f-act" data-f="activity" aria-label="Activité">${ACT.map(a => `<option${a === b.activity ? " selected" : ""}>${a}</option>`).join("")}</select>
     <button class="sm" id="copy">Copier en texte</button><button class="sm" id="dup">Dupliquer</button><button class="sm ghost" id="del">Supprimer</button></div>
+  <div class="eq"><button class="pri sm" id="eqb">Équiper sur mon ${CLS[b.cls]}</button><span class="hint">Transfère les armes et l'armure, puis règle la sous-classe.</span><div id="eqr"></div></div>
   <h3>Sous-classe</h3>
   <div class="els">${Object.keys(EL).map(k => `<button data-el="${k}" aria-pressed="${k === b.element}" title="${EL[k][0]}" style="--el:${EL[k][1]}">${subImg({ cls: b.cls, element: k }, "subsm")}<span>${EL[k][0]}</span></button>`).join("")}</div>
   <div class="slots">
@@ -489,6 +490,134 @@ function applyOpt(b) {
   const box = $("optr"); if (box) box.innerHTML = `<p class="hint">Exotique et mods de stat appliqués au build. Les pièces proposées restent à équiper en jeu (ou via DIM).</p>`;
 }
 
+// ---------- Équiper un build sur le personnage (comme DIM ; droit « Move or equip Destiny gear » requis) ----------
+const SUBBUCKET = 3284755031;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function bpost(path, body) {
+  const tok = getTok(); if (!tok) throw new Error("Connecte-toi d'abord avec Bungie.");
+  for (let tries = 0; tries < 4; tries++) {
+    const r = await fetch(BAPI + path, { method: "POST", headers: { "X-API-Key": BUNGIE.apiKey, Authorization: "Bearer " + tok.access, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.ErrorCode === 1) return j.Response;
+    if (j.ThrottleSeconds > 0 || j.ErrorCode === 36 || j.ErrorCode === 51) { await sleep(1000 * Math.max(1, j.ThrottleSeconds || 1)); continue; }
+    if (/scope/i.test(j.ErrorStatus || "") || j.ErrorCode === 99 || j.ErrorCode === 2124) { const e = new Error("SCOPE"); e.scope = true; throw e; }
+    throw new Error(j.Message || j.ErrorStatus || "Erreur Bungie");
+  }
+  throw new Error("Bungie limite les actions : réessaie dans un instant.");
+}
+// Toutes les instances du compte, avec leur emplacement.
+function allItems(prof) {
+  const out = [];
+  for (const it of ((prof.profileInventory || {}).data || {}).items || []) if (it.itemInstanceId) out.push({ it, owner: null, equipped: false });
+  for (const [cid, inv] of Object.entries(((prof.characterInventories || {}).data) || {})) for (const it of inv.items) if (it.itemInstanceId) out.push({ it, owner: cid, equipped: false });
+  for (const [cid, inv] of Object.entries(((prof.characterEquipment || {}).data) || {})) for (const it of inv.items) if (it.itemInstanceId) out.push({ it, owner: cid, equipped: true });
+  return out;
+}
+const sameName = (defName, n) => { if (!defName || !n) return false; const a = defName.toLowerCase(); return a === n.toLowerCase() || a === frName(n).toLowerCase(); };
+async function findByName(prof, n, filter) {
+  if (!n) return null;
+  const items = allItems(prof); const h = D.h[n];
+  let hit = items.find(x => (x.it.itemHash >>> 0) === h && (!filter || filter(x)));
+  if (hit) return hit;
+  // Repli : comparer les noms (une même arme existe sous plusieurs hashes).
+  const insts = ((prof.itemInstances || {}).data) || {};
+  for (const x of items) {
+    if (filter && !filter(x)) continue;
+    const ins = insts[x.it.itemInstanceId]; if (!ins || !ins.primaryStat) continue;
+    const d = await def(x.it.itemHash); if (sameName(d.displayProperties.name, n)) return x;
+  }
+  return null;
+}
+async function moveTo(x, cid, mt, log) {
+  if (x.owner === cid) return;
+  if (x.equipped && x.owner) throw new Error("objet équipé sur un autre personnage");
+  if (x.owner) { await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: x.it.itemHash, stackSize: 1, transferToVault: true, itemId: x.it.itemInstanceId, characterId: x.owner, membershipType: mt }); await sleep(250); }
+  await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: x.it.itemHash, stackSize: 1, transferToVault: false, itemId: x.it.itemInstanceId, characterId: cid, membershipType: mt });
+  x.owner = cid; await sleep(250);
+}
+// Prises disponibles pour une prise de sous-classe : jeux de prises du profil / du personnage, ou prises réutilisables.
+function socketPlugs(prof, cid, iid, sdef, idx) {
+  const set = sdef && sdef.reusablePlugSetHash;
+  const pp = (((prof.profilePlugSets || {}).data || {}).plugs || {})[set];
+  const cp = ((((prof.characterPlugSets || {}).data || {})[cid] || {}).plugs || {})[set];
+  const rp = (((((prof.itemComponents || {}).reusablePlugs || {}).data || {})[iid] || {}).plugs || {})[idx];
+  return (pp || []).concat(cp || [], rp || []).filter(p => p.canInsert !== false).map(p => p.plugItemHash >>> 0);
+}
+async function setSubclass(prof, b, cid, mt, log) {
+  const want = (SUBC[b.cls] || {})[b.element];
+  const cands = allItems(prof).filter(x => x.owner === cid);
+  let sub = null;
+  for (const x of cands) { if ((x.it.itemHash >>> 0) === want) { sub = x; break; } }
+  if (!sub && b.element === "prismatic") for (const x of cands) { if (PRISM.includes(x.it.itemHash >>> 0)) { sub = x; break; } }
+  if (!sub) { log("Sous-classe introuvable sur ce personnage.", true); return; }
+  if (!sub.equipped) { await bpost("/Destiny2/Actions/Items/EquipItem/", { itemId: sub.it.itemInstanceId, characterId: cid, membershipType: mt }); await sleep(300); }
+  log("Sous-classe " + EL[b.element][0] + " équipée.");
+  const iid = sub.it.itemInstanceId; const sdef = await def(sub.it.itemHash);
+  const socks = ((((prof.itemComponents || {}).sockets || {}).data || {})[iid] || {}).sockets || [];
+  const groups = { super: [], grenade: [], melee: [], classAbility: [], movement: [], aspect: [], fragment: [] };
+  for (let i = 0; i < socks.length; i++) {
+    if (!socks[i].plugHash) continue;
+    const id = ((await def(socks[i].plugHash)).plug || {}).plugCategoryIdentifier || "";
+    const g = /supers/.test(id) ? "super" : /aspects/.test(id) ? "aspect" : /fragments/.test(id) ? "fragment" : /grenades/.test(id) ? "grenade" : /melee/.test(id) ? "melee" : /class_abilities/.test(id) ? "classAbility" : /movement/.test(id) ? "movement" : null;
+    if (g) groups[g].push(i);
+  }
+  const plan = [["super", [b.super]], ["grenade", [b.grenade]], ["melee", [b.melee]], ["classAbility", [b.classAbility]], ["movement", [b.movement]], ["aspect", b.aspects], ["fragment", b.fragments]];
+  for (const [g, names] of plan) {
+    for (let k = 0; k < names.length && k < groups[g].length; k++) {
+      const n = names[k]; if (!n) continue; const idx = groups[g][k];
+      if (socks[idx].plugHash >>> 0 === D.h[n]) continue;
+      const opts = socketPlugs(prof, cid, iid, (sdef.sockets || {}).socketEntries && sdef.sockets.socketEntries[idx], idx);
+      let ph = opts.includes(D.h[n]) ? D.h[n] : null;
+      if (!ph) for (const h of opts) { const pd = await def(h); if (sameName(pd.displayProperties.name, n)) { ph = h; break; } }
+      if (!ph) { log(`« ${frName(n)} » n'est pas disponible dans cet emplacement.`, true); continue; }
+      if ((socks[idx].plugHash >>> 0) === ph) continue;
+      try { await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: idx, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt }); log(`${frName(n)} posé.`); }
+      catch (e) { if (e.scope) throw e; log(`${frName(n)} : ${e.message}`, true); }
+      await sleep(350);
+    }
+  }
+}
+async function equipBuild(b) {
+  const box = $("eqr"); const lines = [];
+  const log = (t, bad) => { lines.push(`<li class="${bad ? "koc" : ""}">${esc(t)}</li>`); box.innerHTML = `<ul class="eql">${lines.join("")}</ul>`; };
+  if (!getTok()) { box.innerHTML = `<p class="hint">Connecte-toi avec Bungie (bouton en haut) pour équiper ce build.</p>`; return; }
+  $("eqb").disabled = true;
+  try {
+    log("Lecture de ton inventaire…");
+    const m = await bget("/User/GetMembershipsForCurrentUser/", getTok());
+    const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0]; const mt = dm.membershipType;
+    const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=102,200,201,205,300,304,305,310`, getTok()); S.prof = prof; OPT.items = null;
+    const chars = Object.values(prof.characters.data).filter(c => CLASSN[c.classType] === b.cls).sort((p, q) => new Date(q.dateLastPlayed) - new Date(p.dateLastPlayed));
+    if (!chars.length) throw new Error(`Tu n'as pas de ${CLS[b.cls]}.`);
+    const cid = chars[0].characterId;
+    const toEquip = [];
+    for (const k of ["kinetic", "energy", "power"]) {
+      const n = b.weapons[k]; if (!n) continue;
+      const x = await findByName(prof, n, y => !(y.equipped && y.owner && y.owner !== cid));
+      if (!x) { log(`Arme « ${frName(n)} » introuvable.`, true); continue; }
+      await moveTo(x, cid, mt, log); toEquip.push(x); log(`${frName(n)} prête.`);
+    }
+    const opt = OPT.last && OPT.last.id === b.id && !OPT.last.r.err ? OPT.last.r.combo : null;
+    if (opt) {
+      for (const a of opt) { const x = allItems(prof).find(y => y.it.itemInstanceId === a.id); if (!x) continue; if (x.equipped && x.owner && x.owner !== cid) { log(`${a.n} est équipé sur un autre personnage.`, true); continue; } await moveTo(x, cid, mt, log); toEquip.push(x); }
+      log("Armure proposée prête (5 pièces).");
+    } else if (b.exoticArmor) {
+      const x = await findByName(prof, b.exoticArmor, y => !(y.equipped && y.owner && y.owner !== cid));
+      if (x) { await moveTo(x, cid, mt, log); toEquip.push(x); log(`${frName(b.exoticArmor)} prêt.`); } else log(`Exotique « ${frName(b.exoticArmor)} » introuvable.`, true);
+    }
+    if (toEquip.length) {
+      const r = await bpost("/Destiny2/Actions/Items/EquipItems/", { itemIds: toEquip.map(x => x.it.itemInstanceId), characterId: cid, membershipType: mt });
+      const bad = ((r && r.equipResults) || []).filter(e => e.equipStatus !== 1).length;
+      log(bad ? `${toEquip.length - bad} objet(s) équipé(s), ${bad} refusé(s) (exotique en double, niveau ou activité en cours).` : `${toEquip.length} objet(s) équipé(s).`, !!bad);
+    }
+    await setSubclass(prof, b, cid, mt, log);
+    log("Terminé. Les mods d'armure restent à poser en jeu pour l'instant.");
+  } catch (e) {
+    if (e.scope) log("Bungie refuse : l'appli n'a pas le droit de déplacer ou d'équiper. Coche « Move or equip Destiny gear » dans ton appli Bungie, puis déconnecte-toi et reconnecte-toi ici.", true);
+    else log(e instanceof TypeError ? "Bungie ne répond pas. Réessaie dans un instant." : e.message, true);
+  } finally { const eb = $("eqb"); if (eb) eb.disabled = false; }
+}
+
 // ---------- Événements ----------
 function openBuild(id) { S.cur = id; renderDrawer(); paint(); const n = $("f-name"); if (n && innerWidth > 700) n.focus(); }
 function newBuild() { const b = blank(S.cls); S.builds.push(b); persist(b); openBuild(b.id); refresh(); const n = $("f-name"); if (n) n.select(); }
@@ -506,6 +635,7 @@ $("drawer").addEventListener("click", e => {
   if (t.closest("[data-close]")) { S.cur = null; renderDrawer(); return; }
   if (t.id === "copy") return copyText(asText(b), t);
   if (t.id === "optb") return runOpt(b);
+  if (t.id === "eqb") return equipBuild(b);
   if (t.id === "opta") return applyOpt(b);
   if (t.id === "dup") { const c = JSON.parse(JSON.stringify(b)); c.id = uid(); c.name = b.name + " (copie)"; S.builds.push(c); persist(c); openBuild(c.id); refresh(); return; }
   if (t.id === "del") return ask("Supprimer ce build ?", `<p>« ${esc(b.name)} » sera supprimé.</p>`, [["Annuler"], ["Supprimer", () => { remove(b); S.cur = null; renderAll(); }, true]]);
@@ -636,6 +766,11 @@ $("bungie").addEventListener("click", e => { if (e.target.id === "blogout") { se
 // ---------- Démarrage ----------
 const loc = readLocal();
 try { const c = localStorage.getItem("d2cls"); if (CLS[c]) S.cls = c; } catch (e) {}
+// Liens depuis la page Stratégies : index.html?cls=titan&fa=Raid&q=Saint-14 (le paramètre code de l'OAuth est traité à part).
+{ const P = new URLSearchParams(location.search);
+  if (CLS[P.get("cls")]) S.cls = P.get("cls");
+  if (ACT.includes(P.get("fa"))) { S.fa = P.get("fa"); $("fa").value = S.fa; }
+  if (P.get("q")) { S.q = P.get("q").slice(0, 60); $("q").value = S.q; } }
 S.builds = Array.isArray(loc) && loc.length ? loc : examples();
 setStatus(Array.isArray(loc) && loc.length ? "Builds enregistrés sur cet appareil" : "Exemples affichés : crée ton premier build");
 renderAll(); renderBungie();
