@@ -268,12 +268,24 @@ let tab="week",q="";
 const byId=id=>A.find(a=>a.id===id);
 const txt=a=>(a.name+" "+a.fr+" "+a.enc.map(e=>e.name+" "+e.boss+" "+e.steps.join(" ")).join(" ")).toLowerCase();
 
-const SKULL=`<g transform="translate(75 92)"><title>Boss</title><path d="M-13,1C-13,-11 -7,-16 0,-16C7,-16 13,-11 13,1L9,4L9,11L-9,11L-9,4Z" fill="var(--ink)"/><ellipse cx="-5.2" cy="-2" rx="3.6" ry="4.2" fill="var(--supsoft)"/><ellipse cx="5.2" cy="-2" rx="3.6" ry="4.2" fill="var(--supsoft)"/><path d="M0,2L-2,6L2,6Z" fill="var(--supsoft)"/><rect x="-5.5" y="7" width="2" height="4" fill="var(--supsoft)"/><rect x="-1" y="7" width="2" height="4" fill="var(--supsoft)"/><rect x="3.5" y="7" width="2" height="4" fill="var(--supsoft)"/></g>`;
+// Icône officielle du mode (raid / donjon), lue dans le manifeste Bungie à l'exécution.
+const BKEY="1aeb5b6366b54ff88726be8ef35e3d98",BNET="https://www.bungie.net";
+const MODE={raid:2043403989,donjon:608898761};
+const ICON={raid:"",donjon:BNET+"/common/destiny2_content/icons/DestinyActivityModeDefinition_f20ebb76bee675ca429e470cec58cc7b.png"};
+for(const [k,h] of Object.entries(MODE)){
+  const ck="d2mode-"+h,c=localStorage.getItem(ck);
+  if(c){ICON[k]=c;continue}
+  fetch(`${BNET}/Platform/Destiny2/Manifest/DestinyActivityModeDefinition/${h}/`,{headers:{"X-API-Key":BKEY}}).then(r=>r.json()).then(j=>{
+    const ic=j?.Response?.displayProperties?.icon;if(!ic)return;
+    ICON[k]=BNET+ic;localStorage.setItem(ck,ICON[k]);
+    document.querySelectorAll(`.sig image[data-k="${k}"]`).forEach(el=>el.setAttribute("href",ICON[k]));
+  }).catch(()=>{});
+}
 function sig(a){
   const n=a.enc.length,c=a.type==="raid"?6:a.type==="donjon"?5:4,R=56;
   const pts=[...Array(c)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/c;return (75+R*Math.cos(t)).toFixed(1)+","+(75+R*Math.sin(t)).toFixed(1)}).join(" ");
   const ticks=[...Array(n)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;return `<circle cx="${(75+70*Math.cos(t)).toFixed(1)}" cy="${(75+70*Math.sin(t)).toFixed(1)}" r="4" fill="var(--acc)"/>`}).join("");
-  return `<svg class="sig" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)" stroke-width="2"/><polygon points="${pts}" fill="var(--supsoft)" stroke="var(--sup)" stroke-width="2"/>${ticks}<text x="75" y="68" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="24" fill="var(--ink)">${n}</text>${SKULL}</svg>`;
+  return `<svg class="sig" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)" stroke-width="2"/><polygon points="${pts}" fill="var(--supsoft)" stroke="var(--sup)" stroke-width="2"/>${ticks}<image data-k="${a.type}" href="${ICON[a.type]||""}" x="31" y="31" width="88" height="88" opacity=".3"/><text x="75" y="85" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="34" fill="var(--ink)">${n}</text></svg>`;
 }
 
 function renderTabs(){
