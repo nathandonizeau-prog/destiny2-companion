@@ -51,7 +51,7 @@ aside .list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;background:var(--panel)}
 .chip.on{background:var(--el);color:#fff;border-color:var(--el)}
-.ic{width:22px;height:22px;border-radius:4px;vertical-align:middle;flex:none;object-fit:cover;background:#0003}.ic:not([src]){display:none}.chip{display:inline-flex;align-items:center;gap:6px}.chip .ic{width:20px;height:20px;margin-left:-6px}.frag button{display:inline-flex;align-items:center;gap:6px}.sup{display:flex;align-items:center;gap:10px}.sup .ic{width:44px;height:44px}.fsel-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}.fsel-wrap label{grid-column:1/-1}.fsel-wrap select{grid-column:2}.fsel-wrap .ic{width:40px;height:40px;margin-right:8px}.els .ic{width:22px;height:22px;background:none}.els .ic[src]+.dot{display:none}
+.ic{width:22px;height:22px;border-radius:4px;vertical-align:middle;flex:none;object-fit:cover;background:#0003}.ic:not([src]){display:none}.chip{display:inline-flex;align-items:center;gap:6px}.chip .ic{width:20px;height:20px;margin-left:-6px}.frag button{display:inline-flex;align-items:center;gap:6px}.sup{display:flex;align-items:center;gap:10px}.sup .ic{width:44px;height:44px}.fsel-wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}.fsel-wrap label{grid-column:1/-1}.fsel-wrap select{grid-column:2}.fsel-wrap .ic{width:40px;height:40px;margin-right:8px}.els .ic{width:22px;height:22px;background:none}.els .ic[src]+.dot{display:none}.els .ic{width:28px;height:28px}.embw img:not([src]){display:none}.embw img[src]+svg{display:none}.subic{width:100%;height:auto;display:block}
 .chip.ex{border-color:#d4a72c;color:light-dark(#7a5a00,#f2cf66)}
 .st .s{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
 .bar{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
@@ -209,7 +209,7 @@ function renderSheet() {
   const exA = b.exoticArmor ? `<span class="chip ex">${ic(b.exoticArmor)}${lb(b.exoticArmor)}</span>` : "";
   const ws = ["kinetic","energy","power"].map(k => b.weapons[k]).filter(Boolean).map(w => `<span class="chip${isExW(w) ? " ex" : ""}">${ic(w)}${lb(w)}</span>`).join("");
   const ms = SLOTS.flatMap(([k]) => b.mods[k]).concat(b.sets).filter(Boolean).map(m => `<span class="chip">${ic(m)}${lb(m)}</span>`).join("");
-  $("sheet").innerHTML = `<div class="sheet">${emblem(b.element)}
+  $("sheet").innerHTML = `<div class="sheet"><div class="embw"><img class="subic" alt="" data-sub="${b.cls}:${b.element}">${emblem(b.element)}</div>
    <div><div class="meta">${CLS[b.cls]} · ${esc(EL[b.element][0])} · ${esc(sub)} · ${esc(b.activity)}${b.example ? " · exemple" : ""}</div>
    <h2 style="font-size:32px;line-height:1.05;margin:4px 0 8px">${esc(b.name)}</h2>
    <div class="sup">${b.super ? ic(b.super) : ""}<b>${b.super ? lb(b.super) : "Super à choisir"}</b></div>
@@ -238,7 +238,7 @@ function renderEditor() {
     <div><label for="f-act">Activité</label><select id="f-act" data-f="activity">${ACT.map(a => `<option${a === b.activity ? " selected" : ""}>${a}</option>`).join("")}</select></div>
   </div></section>
   <section class="card"><h2>Sous-classe</h2>
-    <div class="els" role="group" aria-label="Élément">${Object.entries(EL).map(([k, [n, c]]) => `<button data-el="${k}" aria-pressed="${k === b.element}">${D.dmg[k] ? `<img class="ic" alt="" data-dmg="${k}">` : ""}<span class="dot" style="background:${c}"></span>${n}<small style="color:var(--mute)">${esc((D.subclasses[b.cls][k] || {}).name || "")}</small></button>`).join("")}</div>
+    <div class="els" role="group" aria-label="Élément">${Object.entries(EL).map(([k, [n, c]]) => `<button data-el="${k}" aria-pressed="${k === b.element}"><img class="ic" alt="" data-sub="${b.cls}:${k}"><span class="dot" style="background:${c}"></span>${n}<small style="color:var(--mute)">${esc((D.subclasses[b.cls][k] || {}).name || "")}</small></button>`).join("")}</div>
     <div class="grid" style="margin-top:14px">
       <div><label for="f-super">Super</label><select id="f-super" data-f="super">${opts(sc.super || [], b.super, "Choisir…")}</select></div>
       <div><label for="f-gr">Grenade</label><select id="f-gr" data-f="grenade">${opts(sc.grenade || [], b.grenade, "Choisir…")}</select></div>
@@ -302,15 +302,32 @@ function pump() {
   while (inflight < 6 && WANT.size && netOk) {
     const key = WANT.values().next().value; WANT.delete(key); if (IC[key]) continue; inflight++;
     const [t, h] = key.split(":");
+    if (t === "p") { fetchPrism().finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); }); continue; }
     bget(`/Destiny2/Manifest/${t === "d" ? "DestinyDamageTypeDefinition" : "DestinyInventoryItemDefinition"}/${h}/?lc=fr`)
       .then(d => { IC[key] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "" }; })
       .catch(e => { if (e instanceof TypeError) netOk = false; else IC[key] = { n: "", i: "" }; })
       .finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); });
   }
 }
+const SUBC = { titan: { arc: 2932390016, solar: 2550323932, void: 2842471112, strand: 242419885, stasis: 613647804 }, hunter: { arc: 2328211300, solar: 2240888816, void: 2453351420, strand: 3785442599, stasis: 873720784 }, warlock: { arc: 3168997075, solar: 3941205951, void: 2849050827, strand: 4204413574, stasis: 3291545503 } };
+// Les sous-classes prismatiques ne figurent pas dans nos données : on les cherche une fois dans l'armurerie Bungie.
+let prismP = null;
+function fetchPrism() {
+  return prismP = prismP || (async () => {
+    try {
+      const r = await bget("/Destiny2/Armory/Search/DestinyInventoryItemDefinition/Prismatic/?page=0");
+      for (const it of ((r.results || {}).results || []).slice(0, 25)) {
+        const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${it.hash}/?lc=fr`);
+        if (d.itemType === 16 && CLASSN[d.classType]) IC["p:" + CLASSN[d.classType]] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "" };
+      }
+    } catch (e) {}
+    for (const c of CLASSN) if (!IC["p:" + c]) IC["p:" + c] = { n: "", i: "" };
+  })();
+}
+function subKey(v) { const [c, e] = v.split(":"); return e === "prismatic" ? "p:" + c : SUBC[c] && SUBC[c][e] ? "i:" + SUBC[c][e] : null; }
 function paint() {
-  for (const im of document.querySelectorAll("img[data-ic],img[data-dmg]")) {
-    const key = im.dataset.dmg ? "d:" + D.dmg[im.dataset.dmg] : D.h[im.dataset.ic] ? "i:" + D.h[im.dataset.ic] : null;
+  for (const im of document.querySelectorAll("img[data-ic],img[data-dmg],img[data-sub]")) {
+    const key = im.dataset.sub ? subKey(im.dataset.sub) : im.dataset.dmg ? "d:" + D.dmg[im.dataset.dmg] : D.h[im.dataset.ic] ? "i:" + D.h[im.dataset.ic] : null;
     const x = key && look(key); if (x && x.i && im.getAttribute("src") !== "https://www.bungie.net" + x.i) im.src = "https://www.bungie.net" + x.i;
   }
   for (const el of document.querySelectorAll("[data-lb]")) {
