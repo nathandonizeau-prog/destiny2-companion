@@ -13,7 +13,7 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Clé de cache sans paramètres (?code=… du retour Bungie, ?activite=…), « index.html » rangé sous « ./ ».
+// Clé de cache sans paramètres (?code=… du retour Bungie, ?fa=…), « index.html » rangé sous « ./ ».
 function key(req) { const u = new URL(req.url); u.search = ""; u.hash = ""; if (u.pathname.endsWith("/index.html")) u.pathname = u.pathname.slice(0, -10); return u.href; }
 self.addEventListener("fetch", e => {
   const req = e.request, u = new URL(req.url);

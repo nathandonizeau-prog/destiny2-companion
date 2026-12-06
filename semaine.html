@@ -137,7 +137,7 @@ function card(a){
   const kind=a.t==="r"?"Raid":"Donjon";
   return `<article class="act"><div class="ban" style="background-image:url('${esc(a.img)}')"><div class="t"><h3>${esc(a.fr)}</h3><small>${esc(a.en)}</small></div></div>
   <div class="meta"><span><b>${a.n}</b> rencontres</span><span>Boss final : <b>${esc(a.boss)}</b></span><span>${a.t==="r"?"6 joueurs":"3 joueurs"}</span></div>
-  <div class="acts"><a class="btn pri" href="strategies.html#${a.id}">Voir le guide</a><a class="btn" href="./?activite=${encodeURIComponent(kind)}">Builds ${kind.toLowerCase()}</a></div></article>`;
+  <div class="acts"><a class="btn pri" href="strategies.html#${a.id}">Voir le guide</a><a class="btn" href="./?fa=${encodeURIComponent(kind)}">Builds ${kind.toLowerCase()}</a></div></article>`;
 }
 function mine(kind){
   const l=builds.filter(b=>b&&b.activity===kind);

@@ -630,7 +630,6 @@ $("cards").addEventListener("keydown", e => { if (e.key === "Enter") { const c =
 $("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(a => `<option>${a}</option>`).join("");
 $("fa").addEventListener("change", e => { S.fa = e.target.value; refresh(); });
-{ const a = new URLSearchParams(location.search).get("activite"); if (ACT.includes(a)) { S.fa = a; $("fa").value = a; } } // lien depuis semaine.html
 $("new").addEventListener("click", newBuild);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.cur && !$("pick").open && !$("dlg").open) { S.cur = null; renderDrawer(); } });
 $("drawer").addEventListener("click", e => {
