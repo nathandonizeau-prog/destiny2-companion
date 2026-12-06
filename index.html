@@ -83,6 +83,7 @@ main{padding:14px max(3vw,14px) 60px}
 .stats{display:grid;gap:4px}
 .srow{display:grid;grid-template-columns:20px 100px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
 .srow input{accent-color:var(--el);padding:0;border:0;background:none;min-height:30px}.srow b{text-align:right;font-variant-numeric:tabular-nums}
+.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
@@ -310,6 +311,7 @@ function renderDrawer() {
   ${nEx > 1 ? `<p class="warn">Une seule arme exotique peut être équipée à la fois.</p>` : ""}
   <h3>Stats d'armure visées</h3>
   <div class="stats">${STATS.map(([k, n]) => `<label class="srow"><img alt="" class="si" data-stat="${k}"><span>${n}</span><input type="range" data-s="${k}" min="0" max="200" step="5" value="${b.stats[k] || 0}"><b id="v-${k}">${b.stats[k] || 0}</b></label>`).join("")}</div>
+  <div class="opt"><button class="sm" id="optb">Proposer une armure pour ces stats</button><div id="optr"></div></div>
   <h3>Mods</h3>
   <div class="mods">${SLOTS.map(([k, n]) => `<div class="mrow"><span>${n}</span>${[0, 1, 2].map(i => `<button class="fbtn" data-p="mod" data-k="${k}" data-i="${i}" title="${esc(b.mods[k][i] || "Choisir un mod")}">${tile(b.mods[k][i])}</button>`).join("")}</div>`).join("")}
     <div class="mrow"><span>Bonus de set</span>${[0, 1].map(i => `<button class="fbtn" data-p="set" data-i="${i}" title="${esc(b.sets[i] || "Choisir un set")}">${tile(b.sets[i])}</button>`).join("")}</div></div>
@@ -365,6 +367,101 @@ function pickFor(btn) {
   if (p === "set") return openPick({ title: "Bonus de set", list: D.mods.set || [], value: b.sets[+i], free: true, onPick: v => { b.sets[+i] = v; changed(b); } });
 }
 
+// ---------- Proposition d'armure selon les stats visées (façon optimiseur DIM) ----------
+const ARMB = { 3448274439: "helmet", 3551918588: "arms", 14239492: "chest", 20886954: "legs", 1585787867: "class" };
+const MODN = { weapons: "Weapons", health: "Health", class: "Class", grenade: "Grenade", super: "Super", melee: "Melee" };
+const STATK = STATS.map(s => s[0]);
+let ADEF = {}; try { ADEF = JSON.parse(localStorage.getItem("d2adefs") || "{}"); } catch (e) {}
+const OPT = {};
+const safeIcon = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
+async function armorItems(prog) {
+  const prof = S.prof; if (!prof) throw new Error("Connecte-toi à Bungie puis charge tes personnages d'abord.");
+  const stats = ((prof.itemComponents || {}).stats || {}).data || {};
+  const all = [];
+  for (const it of ((prof.profileInventory || {}).data || {}).items || []) all.push([it, "Coffre"]);
+  for (const [cid, inv] of Object.entries(((prof.characterInventories || {}).data) || {})) for (const it of inv.items) all.push([it, CLS[CLASSN[prof.characters.data[cid].classType]]]);
+  for (const [cid, inv] of Object.entries(((prof.characterEquipment || {}).data) || {})) for (const it of inv.items) all.push([it, CLS[CLASSN[prof.characters.data[cid].classType]] + " (équipé)"]);
+  // Une pièce d'armure a les six stats d'armure : on écarte le reste sans télécharger sa définition.
+  const arm = all.filter(([it]) => it.itemInstanceId && stats[it.itemInstanceId] && stats[it.itemInstanceId].stats && stats[it.itemInstanceId].stats[392767087]);
+  const todo = [...new Set(arm.map(([it]) => it.itemHash >>> 0))].filter(h => !ADEF[h]); let done = 0; const total = todo.length;
+  const work = async () => {
+    while (todo.length) {
+      const h = todo.pop();
+      try { const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`); ADEF[h] = { n: d.displayProperties.name, i: d.displayProperties.icon || "", c: d.classType, x: (d.inventory || {}).tierType === 6 ? 1 : 0, b: (d.inventory || {}).bucketTypeHash }; }
+      catch (e) { if (e instanceof TypeError) throw e; ADEF[h] = { c: -1 }; }
+      prog(++done, total);
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(work));
+  try { localStorage.setItem("d2adefs", JSON.stringify(ADEF)); } catch (e) {}
+  return arm.map(([it, loc]) => {
+    const d = ADEF[it.itemHash >>> 0] || {}; const st = stats[it.itemInstanceId].stats; const v = {};
+    for (const [h, k] of Object.entries(STATH)) v[k] = (st[h] || {}).value || 0;
+    return { id: it.itemInstanceId, h: it.itemHash >>> 0, n: d.n || "?", i: d.i, c: d.c, x: d.x, slot: ARMB[d.b], loc, v };
+  }).filter(a => a.slot);
+}
+function frName(n) { const h = D.h[n]; const x = h && IC["i:" + h]; return x && x.n ? x.n : n; }
+function optimize(b, items) {
+  const T = {}; STATK.forEach(k => T[k] = +b.stats[k] || 0);
+  const mine = items.filter(a => a.c === CLASSN.indexOf(b.cls) || a.c === 3);
+  const want = b.exoticArmor; const wantFr = want && frName(want);
+  const isWanted = a => a.n === want || a.n === wantFr || D.h[want] === a.h;
+  const isc = a => STATK.reduce((s, k) => s + a.v[k] * (T[k] > 0 ? 1 : 0.15), 0);
+  const slots = Object.values(ARMB); const pool = {};
+  for (const s of slots) {
+    const L = mine.filter(a => a.slot === s);
+    pool[s] = { leg: L.filter(a => !a.x).sort((p, q) => isc(q) - isc(p)).slice(0, 10), ex: L.filter(a => a.x && (!want || isWanted(a))).sort((p, q) => isc(q) - isc(p)).slice(0, want ? 2 : 4) };
+  }
+  if (want && !slots.some(s => pool[s].ex.length)) return { err: `Je ne trouve pas « ${wantFr} » dans ton armure.` };
+  if (slots.some(s => !pool[s].leg.length && !pool[s].ex.length)) return { err: "Il manque une pièce d'armure dans au moins un emplacement." };
+  let best = null;
+  const evalc = combo => {
+    const tot = {}; STATK.forEach(k => tot[k] = 0);
+    for (const a of combo) for (const k of STATK) tot[k] += a.v[k];
+    // 5 mods de stat (+10 chacun, un par pièce) vont aux plus gros manques.
+    const mods = []; const t2 = { ...tot };
+    for (let i = 0; i < 5; i++) { let kk = null, gap = 0; for (const k of STATK) { const g = Math.min(T[k], 200) - t2[k]; if (g > gap) { gap = g; kk = k; } } if (!kk) break; t2[kk] += 10; mods.push(kk); }
+    let miss = 0, sum = 0; for (const k of STATK) { miss += Math.max(0, T[k] - t2[k]); sum += Math.min(t2[k], 200); }
+    const score = -miss * 1000 + sum;
+    if (!best || score > best.score) best = { score, combo: combo.slice(), tot: t2, base: tot, mods, miss };
+  };
+  const rec = (i, combo, exSlot) => {
+    if (i === slots.length) return evalc(combo);
+    const s = slots[i]; const L = s === exSlot ? pool[s].ex : pool[s].leg;
+    for (const a of L) { combo.push(a); rec(i + 1, combo, exSlot); combo.pop(); }
+  };
+  if (!want) rec(0, [], null);
+  for (const s of slots) if (pool[s].ex.length) rec(0, [], s);
+  return best || { err: "Aucune combinaison trouvée." };
+}
+async function runOpt(b) {
+  const box = $("optr"); if (!box) return;
+  if (!getTok()) { box.innerHTML = `<p class="hint">Connecte-toi avec Bungie (bouton en haut) pour que je lise ton armure.</p>`; return; }
+  try {
+    if (!S.prof) { box.innerHTML = `<p class="hint">Lecture de ton profil Bungie…</p>`; await loadChars(); }
+    if (!OPT.items) OPT.items = await armorItems((d, t) => { box.innerHTML = `<p class="hint">Lecture de ton armure : ${d} / ${t} pièces…</p>`; });
+    box.innerHTML = `<p class="hint">Calcul des combinaisons…</p>`;
+    await new Promise(r => setTimeout(r, 20));
+    const r = optimize(b, OPT.items); OPT.last = { id: b.id, r };
+    if (r.err) { box.innerHTML = `<p class="warn">${esc(r.err)}</p>`; return; }
+    const pos = { helmet: 0, arms: 1, chest: 2, legs: 3, class: 4 };
+    const combo = r.combo.slice().sort((p, q) => pos[p.slot] - pos[q.slot]);
+    box.innerHTML = `<div class="optc">${combo.map(a => `<div class="oi"><span class="t xl${a.x ? " ex" : ""}">${safeIcon(a.i) ? `<img alt="" src="${safeIcon(a.i)}">` : ""}<i>${esc(abbr(a.n))}</i></span><div><b>${esc(a.n)}</b><small>${esc(SLOTS.find(s => s[0] === a.slot)[1])} · ${esc(a.loc)}</small></div></div>`).join("")}</div>
+      <table class="ot"><thead><tr><th>Stat</th><th>Visé</th><th>Armure</th><th>+ mods</th></tr></thead><tbody>${STATS.map(([k, n]) => `<tr><td>${n}</td><td>${b.stats[k] || 0}</td><td>${r.base[k]}</td><td class="${r.tot[k] >= (b.stats[k] || 0) ? "okc" : "koc"}">${r.tot[k]}</td></tr>`).join("")}</tbody></table>
+      <p class="hint">Mods de stat conseillés : ${r.mods.length ? r.mods.map(k => STATS.find(s => s[0] === k)[1] + " +10").join(", ") : "aucun"}. ${r.miss ? `Il manque encore ${r.miss} points au total.` : "Toutes les stats visées sont atteintes."}</p>
+      <button class="sm pri" id="opta">Appliquer au build (exotique et mods)</button>`;
+  } catch (e) { box.innerHTML = `<p class="warn">${esc(e instanceof TypeError ? "Bungie ne répond pas. Réessaie dans un instant." : e.message)}</p>`; }
+}
+function applyOpt(b) {
+  const L = OPT.last; if (!L || L.id !== b.id || L.r.err) return;
+  const ex = L.r.combo.find(a => a.x);
+  if (ex) { const en = Object.keys(D.h).find(k => D.h[k] === ex.h); if (en) b.exoticArmor = en; else { b.exoticArmor = ex.n; D.h[ex.n] = ex.h; XH[ex.n] = ex.h; IC["i:" + ex.h] = { n: ex.n, i: ex.i }; try { localStorage.setItem("d2xh", JSON.stringify(XH)); } catch (e) {} } }
+  const order = ["helmet", "arms", "chest", "legs", "class"];
+  L.r.mods.forEach((k, i) => { b.mods[order[i]][0] = MODN[k]; });
+  changed(b);
+  const box = $("optr"); if (box) box.innerHTML = `<p class="hint">Exotique et mods de stat appliqués au build. Les pièces proposées restent à équiper en jeu (ou via DIM).</p>`;
+}
+
 // ---------- Événements ----------
 function openBuild(id) { S.cur = id; renderDrawer(); paint(); const n = $("f-name"); if (n && innerWidth > 700) n.focus(); }
 function newBuild() { const b = blank(S.cls); S.builds.push(b); persist(b); openBuild(b.id); refresh(); const n = $("f-name"); if (n) n.select(); }
@@ -380,6 +477,8 @@ $("drawer").addEventListener("click", e => {
   const b = curB(); if (!b) return; const t = e.target;
   if (t.closest("[data-close]")) { S.cur = null; renderDrawer(); return; }
   if (t.id === "copy") return copyText(asText(b), t);
+  if (t.id === "optb") return runOpt(b);
+  if (t.id === "opta") return applyOpt(b);
   if (t.id === "dup") { const c = JSON.parse(JSON.stringify(b)); c.id = uid(); c.name = b.name + " (copie)"; S.builds.push(c); persist(c); openBuild(c.id); refresh(); return; }
   if (t.id === "del") return ask("Supprimer ce build ?", `<p>« ${esc(b.name)} » sera supprimé.</p>`, [["Annuler"], ["Supprimer", () => { remove(b); S.cur = null; renderAll(); }, true]]);
   const el = t.closest("[data-el]");
@@ -495,7 +594,7 @@ async function loadChars() {
   try {
     const m = await bget("/User/GetMembershipsForCurrentUser/", tok);
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
-    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=200,205,300,305`, tok);
+    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,300,304,305`, tok); S.prof = prof; OPT.items = null;
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
     box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
