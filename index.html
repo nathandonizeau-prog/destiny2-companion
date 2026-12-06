@@ -43,7 +43,7 @@ textarea{width:100%;min-height:90px;resize:vertical}
 .emb{position:relative;height:72px;border-radius:6px;background:#2a2d36 center/cover no-repeat;display:flex;align-items:center;gap:10px;padding:0 12px 0 82px;overflow:hidden;border:1px solid var(--line)}
 .emb b{font:700 22px/1 "Barlow Condensed";text-shadow:0 1px 3px #000}.emb small{display:block;color:#ddd;text-shadow:0 1px 3px #000}
 .emb .lt{margin-left:auto;font:700 24px "Barlow Condensed";color:#f2d36b;text-shadow:0 1px 3px #000}
-.char{display:grid;gap:6px}.char button{width:100%}
+.char{display:grid;gap:6px;align-content:start}.char>button{width:100%}.lds{border:1px solid var(--line);border-radius:6px;padding:6px 8px}.lds summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}.ld{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.ld .lic{width:34px;height:34px;border-radius:4px;background:#2a2d36 center/cover;flex:none;position:relative;overflow:hidden}.ld .lic img{position:absolute;inset:0;width:100%;height:100%}.ld b{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld button{width:auto;min-height:32px;padding:3px 8px;font-size:13px}.ldr{font-size:13px;width:100%}
 main{padding:14px max(3vw,14px) 60px}
 #cards,.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:12px}
 .lo{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;cursor:pointer;border-top:3px solid var(--el);transition:border-color .15s}
@@ -88,6 +88,7 @@ main{padding:14px max(3vw,14px) 60px}
 .srow input{accent-color:var(--el);padding:0;border:0;background:none;min-height:30px}.srow b{text-align:right;font-variant-numeric:tabular-nums}
 .eq{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.eq .hint{margin:0}#eqr{width:100%}.eql{margin:6px 0 0;padding-left:18px;font-size:13px}.eql li{margin:2px 0}.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
+.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}.ld b{cursor:pointer;text-decoration:underline dotted}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
 .pk-h{display:flex;gap:8px;align-items:center}.pk-h h2{margin:0;font-size:24px;flex:1}
@@ -278,7 +279,7 @@ function card(b) {
   const sub = (D.subclasses[b.cls][b.element] || {}).name || "";
   const mods = SLOTS.flatMap(([k]) => b.mods[k]).concat(b.sets).filter(Boolean);
   return `<article class="lo" data-id="${esc(b.id)}" style="--el:${EL[b.element][1]}" tabindex="0" aria-label="${esc(b.name)}">
-    <header>${subImg(b)}<div class="lo-t"><b>${esc(b.name)}</b><small>${esc(b.activity)} · ${esc(EL[b.element][0])} · ${esc(sub)}${b.example ? " · exemple" : ""}</small></div></header>
+    <header>${subImg(b)}<div class="lo-t"><b>${esc(b.name)}</b><small>${esc(b.activity)} · ${esc(EL[b.element][0])} · ${esc(sub)}${b.example ? " · exemple" : ""}</small></div><button class="sm ghost view" data-view="${esc(b.id)}">Fiche</button></header>
     <div class="lo-r">${tile(b.super, "xl")}<div class="lo-ab">${[b.grenade, b.melee, b.classAbility, b.movement].map(n => tile(n, "sm")).join("")}</div></div>
     <div class="lo-r">${b.aspects.map(n => tile(n, "asp")).join("")}<span class="sep"></span>${b.fragments.map(n => tile(n, "sm")).join("") || `<span class="none">Aucun fragment</span>`}</div>
     <div class="lo-r">${tile(b.exoticArmor, "xl ex")}<span class="sep"></span>${["kinetic", "energy", "power"].map(k => tile(b.weapons[k], "xl" + (isExW(b.weapons[k]) ? " ex" : ""))).join("")}</div>
@@ -286,6 +287,25 @@ function card(b) {
     ${mods.length ? `<div class="lo-r mods">${mods.map(n => tile(n, "xs")).join("")}</div>` : ""}
   </article>`;
 }
+// Fiche en lecture seule : icônes officielles et noms français.
+function sheet(b, statNote) {
+  const it = (n, sub) => n ? `<div class="shi">${tile(n, "sm")}<div>${lb(n)}${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>` : "";
+  const sec = (t, body) => body ? `<section><h4>${t}</h4><div class="shl">${body}</div></section>` : "";
+  const subn = (D.subclasses[b.cls][b.element] || {}).name || "";
+  const mods = SLOTS.map(([k, n]) => b.mods[k].filter(Boolean).map(m => it(m, n)).join("")).join("") + b.sets.filter(Boolean).map(x => it(x, "Bonus de set")).join("");
+  return `<div class="sh">
+    <div class="shi">${subImg(b)}<div><b>${esc(CLS[b.cls])} · ${esc(EL[b.element][0])}</b><small>${esc(subn)} · ${esc(b.activity)}</small></div></div>
+    ${sec("Super et capacités", it(b.super, "Super") + it(b.grenade, "Grenade") + it(b.melee, "Corps à corps") + it(b.classAbility, "Capacité de classe") + it(b.movement, "Saut"))}
+    ${sec("Aspects", b.aspects.filter(Boolean).map(n => it(n)).join(""))}
+    ${sec("Fragments", b.fragments.map(n => it(n)).join(""))}
+    ${sec("Armes", [["kinetic", "Cinétique"], ["energy", "Énergétique"], ["power", "Puissante"]].map(([k, n]) => it(b.weapons[k], n)).join(""))}
+    ${sec("Armure exotique", it(b.exoticArmor))}
+    ${sec("Mods", mods)}
+    <section><h4>Stats${statNote ? ` <small style="text-transform:none;letter-spacing:0">(${esc(statNote)})</small>` : ""}</h4><div class="shst">${STATS.map(([k, n]) => `<span title="${n}"><img alt="" class="si" data-stat="${k}">${n}<b>${b.stats[k] || 0}</b></span>`).join("")}</div></section>
+    ${b.notes ? `<section><h4>Notes</h4><p style="margin:0;white-space:pre-wrap">${esc(b.notes)}</p></section>` : ""}
+  </div>`;
+}
+function viewBuild(b, actions, statNote) { ask(b.name, sheet(b, statNote), actions); paint(); }
 function renderCards() {
   const l = visible();
   $("cards").innerHTML = l.length ? l.map(card).join("") : `<div class="emptyc">Aucun build pour ${CLS[S.cls]}${S.q || S.fa ? " avec ce filtre" : ""}. <button class="pri" data-new>Créer un build</button></div>`;
@@ -588,7 +608,7 @@ async function equipBuild(b) {
     log("Lecture de ton inventaire…");
     const m = await bget("/User/GetMembershipsForCurrentUser/", getTok());
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0]; const mt = dm.membershipType;
-    const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=102,200,201,205,300,304,305,310`, getTok()); S.prof = prof; OPT.items = null;
+    const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305,310`, getTok()); S.prof = prof; S.mt = mt; OPT.items = null;
     const chars = Object.values(prof.characters.data).filter(c => CLASSN[c.classType] === b.cls).sort((p, q) => new Date(q.dateLastPlayed) - new Date(p.dateLastPlayed));
     if (!chars.length) throw new Error(`Tu n'as pas de ${CLS[b.cls]}.`);
     const cid = chars[0].characterId;
@@ -624,8 +644,10 @@ async function equipBuild(b) {
 function openBuild(id) { S.cur = id; renderDrawer(); paint(); const n = $("f-name"); if (n && innerWidth > 700) n.focus(); }
 function newBuild() { const b = blank(S.cls); S.builds.push(b); persist(b); openBuild(b.id); refresh(); const n = $("f-name"); if (n) n.select(); }
 $("tabs").addEventListener("click", e => { const c = e.target.closest("[data-c]"); if (!c) return; S.cls = c.dataset.c; S.cur = null; renderAll(); });
-$("cards").addEventListener("click", e => { if (e.target.closest("[data-new]")) return newBuild(); const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
-$("sugg").addEventListener("click", e => { if (e.target.closest("a")) return; const c = e.target.closest("[data-copy],[data-sug]"); if (c) copySugg(+(c.dataset.copy ?? c.dataset.sug)); });
+$("cards").addEventListener("click", e => { if (e.target.closest("[data-new]")) return newBuild();
+  const v = e.target.closest("[data-view]"); if (v) { const b = S.builds.find(x => x.id === v.dataset.view); if (b) viewBuild(b, [["Fermer"], ["Modifier", () => openBuild(b.id), true]]); return; } const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
+$("sugg").addEventListener("click", e => { if (e.target.closest("a")) return;
+  const v = e.target.closest("[data-view]"); if (v) { const i = +v.dataset.view.slice(1); const s = SUGG[i]; viewBuild(Object.assign(blank(s.cls), s), [["Fermer"], ["Copier dans mes builds", () => copySugg(i), true]]); return; } const c = e.target.closest("[data-copy],[data-sug]"); if (c) copySugg(+(c.dataset.copy ?? c.dataset.sug)); });
 $("cards").addEventListener("keydown", e => { if (e.key === "Enter") { const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); } });
 $("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(a => `<option>${a}</option>`).join("");
@@ -721,44 +743,109 @@ function known(hash, d) {
   const fr = d.displayProperties.name; D.h[fr] = hash; XH[fr] = hash; try { localStorage.setItem("d2xh", JSON.stringify(XH)); } catch (e) {}
   return fr;
 }
+// Remplit un build à partir d'objets {hash, bucket, plugs:[hash]} (équipement actuel ou loadout du jeu).
+async function fillBuild(b, entries) {
+  for (const en of entries) {
+    const d = await def(en.hash); const slot = BUCKET[en.bucket || (d.inventory || {}).bucketTypeHash]; if (!slot) continue;
+    const plugs = en.plugs.filter(h => h && h !== 2166136261);
+    if (slot === "subclass") {
+      const n = d.displayProperties.name.toLowerCase();
+      b.element = SUBH[en.hash >>> 0] || (/prism/.test(n) ? "prismatic" : guessEl(d));
+      for (const h of plugs) {
+        const pd = await def(h); const id = (pd.plug || {}).plugCategoryIdentifier || ""; const nm = known(h, pd);
+        if (/supers/.test(id)) b.super = nm; else if (/aspects/.test(id)) b.aspects[b.aspects[0] ? 1 : 0] = nm; else if (/fragments/.test(id)) b.fragments.push(nm);
+        else if (/grenades/.test(id)) b.grenade = nm; else if (/melee/.test(id)) b.melee = nm; else if (/class_abilities/.test(id)) b.classAbility = nm; else if (/movement/.test(id)) b.movement = nm;
+      }
+    } else if (["kinetic","energy","power"].includes(slot)) b.weapons[slot] = known(en.hash, d);
+    else {
+      if (d.inventory && d.inventory.tierType === 6) b.exoticArmor = known(en.hash, d);
+      let i = 0;
+      for (const h of plugs) { const pd = await def(h); const id = (pd.plug || {}).plugCategoryIdentifier || ""; if (/enhancements/.test(id) && !/empty|default|vide/i.test(pd.displayProperties.name) && i < 3) b.mods[slot][i++] = known(h, pd); }
+    }
+  }
+}
 async function importChar(prof, cid, btn) {
   btn.disabled = true; btn.textContent = "Import…";
   try {
     const c = prof.characters.data[cid]; const b = blank(CLASSN[c.classType]); b.name = "Équipement actuel"; b.activity = "Autre";
     for (const [h, k] of Object.entries(STATH)) if (c.stats[h] != null) b.stats[k] = Math.min(200, c.stats[h]);
-    const items = prof.characterEquipment.data[cid].items; const socks = (prof.itemComponents.sockets || {}).data || {};
-    for (const it of items) {
-      const slot = BUCKET[it.bucketHash]; if (!slot) continue;
-      const d = await def(it.itemHash); const plugs = ((socks[it.itemInstanceId] || {}).sockets || []).filter(s => s.plugHash);
-      if (slot === "subclass") {
-        const n = d.displayProperties.name.toLowerCase();
-        b.element = SUBH[it.itemHash] || (/prism/.test(n) ? "prismatic" : guessEl(d));
-        for (const s of plugs) {
-          const pd = await def(s.plugHash); const id = (pd.plug || {}).plugCategoryIdentifier || ""; const nm = known(s.plugHash, pd);
-          if (/supers/.test(id)) b.super = nm; else if (/aspects/.test(id)) b.aspects[b.aspects[0] ? 1 : 0] = nm; else if (/fragments/.test(id)) b.fragments.push(nm);
-          else if (/grenades/.test(id)) b.grenade = nm; else if (/melee/.test(id)) b.melee = nm; else if (/class_abilities/.test(id)) b.classAbility = nm; else if (/movement/.test(id)) b.movement = nm;
-        }
-      } else if (["kinetic","energy","power"].includes(slot)) b.weapons[slot] = known(it.itemHash, d);
-      else {
-        if (d.inventory && d.inventory.tierType === 6) b.exoticArmor = known(it.itemHash, d);
-        let i = 0;
-        for (const s of plugs) { const pd = await def(s.plugHash); const id = (pd.plug || {}).plugCategoryIdentifier || ""; if (/enhancements/.test(id) && !/empty|default/i.test(pd.displayProperties.name) && i < 3) b.mods[slot][i++] = known(s.plugHash, pd); }
-      }
-    }
+    const socks = (prof.itemComponents.sockets || {}).data || {};
+    await fillBuild(b, prof.characterEquipment.data[cid].items.map(it => ({ hash: it.itemHash, bucket: it.bucketHash, plugs: ((socks[it.itemInstanceId] || {}).sockets || []).map(s => s.plugHash) })));
     S.builds.push(b); S.cls = b.cls; S.cur = b.id; persist(b); renderAll(); btn.textContent = "Build créé ✓";
   } catch (e) { btn.textContent = "Échec : " + e.message; }
 }
-function guessEl(d) { const t = JSON.stringify(d.displayProperties).toLowerCase(); return /solaire|solar/.test(t) ? "solar" : /arc/.test(t) ? "arc" : /néant|void/.test(t) ? "void" : /filobscur|strand/.test(t) ? "strand" : /stase|stasis/.test(t) ? "stasis" : "solar"; }
+// ---------- Loadouts enregistrés en jeu (composant 206) ----------
+const ldCache = {};
+function ldDef(kind, hash) { const k = kind + hash; return ldCache[k] || (ldCache[k] = bget(`/Destiny2/Manifest/DestinyLoadout${kind}Definition/${hash >>> 0}/?lc=fr`).catch(() => ({}))); }
+const ldFull = l => (l.items || []).some(i => i.itemInstanceId && i.itemInstanceId !== "0");
+async function renderLoadouts(prof, cid) {
+  const el = document.querySelector(`[data-lds="${cid}"]`); if (!el) return;
+  const all = ((((prof.characterLoadouts || {}).data || {})[cid] || {}).loadouts) || [];
+  const list = all.map((l, i) => [l, i]).filter(([l]) => ldFull(l));
+  if (!list.length) { el.innerHTML = `<p class="hint" style="margin:4px 0">Aucun équipement enregistré en jeu.</p>`; return; }
+  const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
+  const rows = await Promise.all(list.map(async ([l, i]) => {
+    const [nm, ic, co] = await Promise.all([ldDef("Name", l.nameHash), ldDef("Icon", l.iconHash), ldDef("Color", l.colorHash)]);
+    const name = nm.name || `Équipement ${i + 1}`;
+    return `<div class="ld"><span class="lic" style="background-image:url('${safe(co.colorImagePath)}')">${ic.iconImagePath ? `<img alt="" src="${safe(ic.iconImagePath)}">` : ""}</span><b title="Voir la fiche" data-ldv="${i}" data-cid="${esc(cid)}" data-n="${esc(name)}">${esc(name)}</b><button class="sm ghost" data-ldc="${i}" data-cid="${esc(cid)}" data-n="${esc(name)}">Copier</button><button class="sm" data-lde="${i}" data-cid="${esc(cid)}">Équiper</button></div><div class="ldr" data-ldr="${esc(cid)}-${i}"></div>`;
+  }));
+  el.innerHTML = `<details class="lds" open><summary>Équipements du jeu (${list.length})</summary>${rows.join("")}</details>`;
+}
+// Build temporaire (non enregistré) d'après un loadout du jeu. Stats = somme des stats de base des 5 pièces d'armure.
+async function loadoutBuild(prof, cid, i, name) {
+  const l = prof.characterLoadouts.data[cid].loadouts[i]; const c = prof.characters.data[cid];
+  const byId = {}; for (const x of allItems(prof)) byId[x.it.itemInstanceId] = x.it;
+  const b = blank(CLASSN[c.classType]); b.name = name; b.activity = "Autre"; b.stats = { health: 0, melee: 0, grenade: 0, super: 0, class: 0, weapons: 0 };
+  const entries = []; let miss = 0; const st = ((prof.itemComponents || {}).stats || {}).data || {};
+  for (const li of l.items) {
+    if (!li.itemInstanceId || li.itemInstanceId === "0") continue; const it = byId[li.itemInstanceId]; if (!it) { miss++; continue; }
+    entries.push({ hash: it.itemHash, bucket: it.bucketHash, plugs: (li.plugItemHashes || []).map(h => h >>> 0) });
+    if (["helmet", "arms", "chest", "legs", "class"].includes(BUCKET[it.bucketHash])) for (const [h, k] of Object.entries(STATH)) { const v = ((st[li.itemInstanceId] || {}).stats || {})[h]; if (v) b.stats[k] = Math.min(200, b.stats[k] + v.value); }
+  }
+  await fillBuild(b, entries);
+  if (miss) b.notes = `${miss} objet(s) de cet équipement n'ont pas été trouvés (supprimés ou démantelés).`;
+  return b;
+}
+async function viewLoadout(prof, cid, i, name) {
+  const r = document.querySelector(`[data-ldr="${cid}-${i}"]`); if (r) r.innerHTML = `<span class="hint">Lecture…</span>`;
+  try {
+    const b = await loadoutBuild(prof, cid, i, name); if (r) r.innerHTML = "";
+    viewBuild(b, [["Fermer"], ["Copier dans mes builds", () => { S.builds.push(b); S.cls = b.cls; S.cur = b.id; persist(b); renderAll(); }], ["Équiper en jeu", () => { const q = document.querySelector(`[data-lde="${i}"][data-cid="${cid}"]`); if (q) equipLoadout(cid, i, q); }, true]], "armure seule, mods compris");
+  } catch (e) { if (r) r.innerHTML = `<span class="koc">${esc(e.message)}</span>`; }
+}
+async function copyLoadout(prof, cid, i, name, btn) {
+  btn.disabled = true; const o = btn.textContent; btn.textContent = "Copie…";
+  try {
+    const b = await loadoutBuild(prof, cid, i, name);
+    S.builds.push(b); S.cls = b.cls; S.cur = b.id; persist(b); renderAll(); btn.textContent = "Copié ✓";
+  } catch (e) { btn.textContent = o; btn.disabled = false; const r = document.querySelector(`[data-ldr="${cid}-${i}"]`); if (r) r.innerHTML = `<span class="koc">${esc(e.message)}</span>`; }
+}
+async function equipLoadout(cid, i, btn) {
+  const r = document.querySelector(`[data-ldr="${cid}-${i}"]`); btn.disabled = true; const o = btn.textContent; btn.textContent = "…";
+  try {
+    const mt = S.mt; await bpost("/Destiny2/Actions/Loadouts/EquipLoadout/", { loadoutIndex: i, characterId: cid, membershipType: mt });
+    r.innerHTML = `<span class="okc">Équipé en jeu ✓</span>`;
+  } catch (e) {
+    r.innerHTML = `<span class="koc">${e.scope ? "Bungie refuse : déconnecte-toi puis reconnecte-toi ici pour que le droit « Move or equip Destiny gear » soit pris en compte." : esc(/activit/i.test(e.message) ? e.message : e.message + " (Bungie refuse d'équiper pendant une activité : va en orbite ou à la Tour.)")}</span>`;
+  } finally { btn.disabled = false; btn.textContent = o; }
+}
+function guessEl(d) { const t = JSON.stringify(d.displayProperties).toLowerCase(); return /solaire|solar/.test(t) ? "solar" : /néant|void/.test(t) ? "void" : /filobscur|strand/.test(t) ? "strand" : /stase|stasis/.test(t) ? "stasis" : /\barc\b/.test(t) ? "arc" : "solar"; }
 async function loadChars() {
   const tok = getTok(); const box = $("bchars"); if (!box) return; box.innerHTML = `<div class="hint">Lecture de ton profil Bungie…</div>`;
   try {
     const m = await bget("/User/GetMembershipsForCurrentUser/", tok);
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
-    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,300,304,305`, tok); S.prof = prof; OPT.items = null;
+    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305`, tok); S.prof = prof; S.mt = dm.membershipType; OPT.items = null;
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
-    box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
-    box.onclick = e => { const b = e.target.closest("[data-imp]"); if (b) importChar(prof, b.dataset.imp, b); };
+    box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button><div data-lds="${esc(c.characterId)}"></div></div>`).join("");
+    box.onclick = e => {
+      const b = e.target.closest("[data-imp]"); if (b) return importChar(prof, b.dataset.imp, b);
+      const c = e.target.closest("[data-ldc]"); if (c) return copyLoadout(prof, c.dataset.cid, +c.dataset.ldc, c.dataset.n, c);
+      const v = e.target.closest("[data-ldv]"); if (v) return viewLoadout(prof, v.dataset.cid, +v.dataset.ldv, v.dataset.n);
+      const q = e.target.closest("[data-lde]"); if (q) return equipLoadout(q.dataset.cid, +q.dataset.lde, q);
+    };
+    chars.forEach(c => renderLoadouts(prof, c.characterId).catch(() => {}));
   } catch (e) { box.innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
 }
 function bLogin() { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
