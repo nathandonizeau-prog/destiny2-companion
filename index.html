@@ -41,7 +41,7 @@ textarea{width:100%;min-height:90px;resize:vertical}
 .emb{position:relative;height:72px;border-radius:6px;background:#2a2d36 center/cover no-repeat;display:flex;align-items:center;gap:10px;padding:0 12px 0 82px;overflow:hidden;border:1px solid var(--line)}
 .emb b{font:700 22px/1 "Barlow Condensed";text-shadow:0 1px 3px #000}.emb small{display:block;color:#ddd;text-shadow:0 1px 3px #000}
 .emb .lt{margin-left:auto;font:700 24px "Barlow Condensed";color:#f2d36b;text-shadow:0 1px 3px #000}
-.emb button{position:absolute;right:8px;bottom:6px;min-height:28px;padding:2px 8px;font-size:12px;background:#000a}
+.char{display:grid;gap:6px}.char button{width:100%}
 main{padding:14px max(3vw,14px) 60px}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:12px}
 .lo{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;cursor:pointer;border-top:3px solid var(--el);transition:border-color .15s}
@@ -320,7 +320,7 @@ function renderBungie() {
   hb.hidden = !ready; hb.textContent = tok ? "Recharger mes personnages" : "Se connecter avec Bungie";
   if (!ready) { $("bungie").innerHTML = `<p class="hint">La connexion Bungie n'est disponible que sur le site hébergé.</p>`; return; }
   if (!tok) { $("bungie").innerHTML = ""; return; }
-  if (!$("bchars")) { $("bungie").innerHTML = `<div id="bchars" class="chars"></div><button class="sm ghost" id="blogout">Se déconnecter de Bungie</button>`; loadChars(); }
+  if (!$("bchars")) { $("bungie").innerHTML = `<div id="bchars" class="chars"></div><button class="sm ghost" id="blogout" style="margin-bottom:6px">Se déconnecter de Bungie</button>`; loadChars(); }
 }
 function renderAll() {
   try { localStorage.setItem("d2cls", S.cls); } catch (e) {}
@@ -498,7 +498,7 @@ async function loadChars() {
     const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=200,205,300,305`, tok);
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
-    box.innerHTML = chars.map(c => `<div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span><button data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
+    box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
     box.onclick = e => { const b = e.target.closest("[data-imp]"); if (b) importChar(prof, b.dataset.imp, b); };
   } catch (e) { box.innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
 }
