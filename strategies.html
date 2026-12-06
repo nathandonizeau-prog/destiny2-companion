@@ -59,6 +59,22 @@ main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;m
 .strip a:hover{border-color:var(--acc)}
 .enc{padding:24px;border-bottom:1px solid var(--line)}
 .enc:last-child{border-bottom:0}
+.ehead{position:relative;margin:-24px -24px 18px;height:230px;overflow:hidden;background:var(--panel2)}
+.ehead img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.ehead>div{position:absolute;left:0;right:0;bottom:0;padding:48px 24px 14px;background:linear-gradient(transparent,#000d)}
+.ehead h3{color:#fff;text-shadow:0 1px 6px #000}.ehead .boss{margin-bottom:0}
+.ehead.noimg{height:auto;background:none}.ehead.noimg>div{position:static;background:none;padding:24px 24px 0}
+.map{margin:0 0 18px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.map svg,.map img{width:100%;max-height:360px;display:block}.map img{object-fit:contain}
+.map figcaption{font-size:12px;color:var(--mute);margin-top:6px}
+.map text{fill:var(--ink);text-anchor:middle;font-family:"Barlow",sans-serif}.map .b{font-weight:600;font-size:13px}.map .s{font-size:10px;fill:var(--mute)}.map .w{font-size:10px;fill:#fff;font-weight:600}
+.map .z{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.map .z2{fill:#2a2d38;stroke:var(--line);stroke-width:1.5}.map .dark{fill:#0d0e12}
+.map .k{fill:var(--acc);opacity:.85}.map .r{fill:none;stroke:var(--sup);stroke-width:2}.map .void{fill:#07080b}
+.map .bridge{stroke:var(--sup);stroke-width:4;stroke-dasharray:8 6}.map .pont{stroke:#5d6272;stroke-width:9;stroke-linecap:round}.map .arr{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:3 3}
+.vid{display:flex;gap:14px;align-items:center;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:inherit;text-decoration:none}
+.vid:hover{border-color:var(--sup)}.vid img{width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;flex:none;background:#000}
+.vid small{display:block;color:var(--sup);font-size:12px;font-weight:600;margin-bottom:2px}.vid b{font-weight:600;font-size:15px}
+@media(max-width:760px){.ehead{height:170px;margin:-24px -24px 14px}.vid img{width:110px}}
 .enc h3{font-size:24px}
 .boss{color:var(--acc);font-weight:600;font-size:14px;margin:4px 0 14px}
 .cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
@@ -281,6 +297,81 @@ for(const [k,h] of Object.entries(MODE)){
     document.querySelectorAll(`.sig image[data-k="${k}"]`).forEach(el=>el.setAttribute("href",ICON[k]));
   }).catch(()=>{});
 }
+// ---- Médias des rencontres : image du boss, vidéo explicative, plan ----
+const WG="https://destiny.wiki.gallery/images/";
+const YT=id=>"https://www.youtube.com/watch?v="+id;
+const T=(t,x,y,o="")=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
+const MAP=(body,h=240)=>`<figure class="map"><svg viewBox="0 0 400 ${h}" role="img" aria-label="Plan de la rencontre">${body}</svg><figcaption>Schéma simplifié, vue de dessus, pas à l'échelle.</figcaption></figure>`;
+const MAPS={
+ inverse:MAP(
+  [["Cyclical","A",70],["Absolute","B",200],["Constant","C",330]].map(([n,l,x])=>`<rect class="z" x="${x-55}" y="14" width="110" height="44" rx="6"/>${T(n+" ("+l+")",x,34,'class="b"')}${T("boss + Wyvern dessous",x,50,'class="s"')}<rect class="k" x="${x-12}" y="76" width="24" height="16" rx="3"/>${T("plaque "+l,x,108,'class="s"')}`).join("")
+  +[1,2,3,4,5].map(i=>{const x=40+(i-1)*80;return `<circle class="r" cx="${x}" cy="160" r="20"/>${T(i,x,166,'class="b"')}`}).join("")
+  +T("Anneaux à charger avec les Chronons (1 → 5, de gauche à droite)",200,198,'class="s"')+`<rect class="z2" x="150" y="214" width="100" height="20" rx="4"/>`+T("Entrée",200,228,'class="s"')),
+ bridge:MAP(
+  `<rect class="z" x="10" y="20" width="120" height="200" rx="8"/><rect class="z" x="270" y="20" width="120" height="200" rx="8"/><rect class="void" x="130" y="20" width="140" height="200"/>`
+  +T("VIDE",200,60,'class="s"')+`<line class="bridge" x1="130" y1="120" x2="270" y2="120"/>`+T("pont (plaque activée)",200,110,'class="s"')
+  +[70,330].map(x=>`<circle class="k" cx="${x}" cy="50" r="10"/>${T("totem",x,76,'class="s"')}<circle class="k" cx="${x}" cy="190" r="10"/>${T("totem",x,214,'class="s"')}<rect class="k" x="${x+(x<200?36:-56)}" y="110" width="20" height="20" rx="3"/>`).join("")
+  +T("plaque",116,104,'class="s"')+T("plaque",284,104,'class="s"')+T("Départ",70,124,'class="b"')+T("Porteur d'épée",70,140,'class="s"')+T("Gardien",330,124,'class="b"')+T("nœuds d'épée",330,140,'class="s"')),
+ crypt:MAP(
+  `<rect class="z" x="10" y="10" width="185" height="100" rx="8"/><rect class="z dark" x="205" y="10" width="185" height="100" rx="8"/>`
+  +[[102,"Salle claire"],[297,"Salle sombre"]].map(([x,n])=>`${T(n,x,30,'class="b"')}<circle class="r" cx="${x}" cy="70" r="32"/>${T("3 fusibles",x,74,'class="s"')}`).join("")
+  +`<rect class="z2" x="10" y="140" width="380" height="90" rx="8"/>`+T("Sous-sol (Opérateur)",200,160,'class="b"')
+  +[0,1,2,3,4,5,6,7].map(i=>`<rect class="${[1,3,4,6].includes(i)?"k":"z"}" x="${30+i*45}" y="180" width="24" height="18" rx="3"/>`).join("")+T("claviers : tirer sur les 4 qui brillent",200,218,'class="s"')
+  +`<line class="arr" x1="200" y1="112" x2="200" y2="138"/>`+T("le Scanner voit à travers le sol",290,128,'class="s"')),
+ atraks:MAP(
+  `<rect class="z" x="10" y="10" width="380" height="95" rx="8"/>`+T("Station spatiale (3 joueurs)",200,30,'class="b"')
+  +[0,1,2,3].map(i=>`<rect class="k" x="${40+i*90}" y="44" width="40" height="22" rx="3"/>${T("sas",60+i*90,59,'class="w"')}<circle class="r" cx="${60+i*90}" cy="86" r="8"/>`).join("")
+  +`<rect class="z2" x="10" y="135" width="380" height="95" rx="8"/>`+T("Crypte (3 joueurs)",200,155,'class="b"')
+  +[0,1,2,3].map(i=>`<circle class="r" cx="${60+i*90}" cy="190" r="8"/>`).join("")+T("● = répliques d'Atraks (4 par zone, une seule brille pour le Scanner)",200,220,'class="s"')
+  +`<line class="arr" x1="370" y1="133" x2="370" y2="108"/>`+T("capsules",340,124,'class="s"')),
+ taniks:MAP(
+  `<circle class="r" cx="200" cy="130" r="42"/><circle class="r" cx="200" cy="130" r="24"/>`+T("centre",200,134,'class="s"')
+  +[[200,26,"Spawn"],[60,210,"Orange"],[340,210,"Bleu"]].map(([x,y,n])=>`<rect class="z" x="${x-55}" y="${y-18}" width="110" height="40" rx="8"/>${T(n,x,y,'class="b"')}<rect class="k" x="${x-40}" y="${y+6}" width="14" height="10" rx="2"/><rect class="k" x="${x+26}" y="${y+6}" width="14" height="10" rx="2"/>`).join("")
+  +T("■ réceptacles (2 par coin)",200,230,'class="s"')+T("sauter l'anneau extérieur, pas l'intérieur",200,186,'class="s"')),
+ akelous:MAP(
+  `<circle class="z2" cx="200" cy="120" r="30"/>`+T("Centre",200,124,'class="b"')
+  +[[200,14],[386,120],[200,226],[14,120]].map(([x,y],i)=>{const dx=(x-200)/106,dy=(y-120)/106;const pts=[1,2,3].map(k=>`<circle class="r" cx="${200+dx*(24+k*18)}" cy="${120+dy*(24+k*18)}" r="5"/>`).join("");return `<line class="pont" x1="${200+dx*30}" y1="${120+dy*30}" x2="${x-dx*14}" y2="${y-dy*14}"/>${pts}<rect class="k" x="${x-dx*14-10}" y="${y-dy*14-8}" width="20" height="16" rx="3"/>${T("ponton "+(i+1),200+dx*70+(dy?34:0),120+dy*70+(dx?-12:4),'class="s"')}`}).join("")
+  +T("● nœuds à charger du centre vers les barres de combustible (■)",200,236,'class="s"')),
+ persys:MAP(
+  `<rect class="z" x="40" y="10" width="320" height="80" rx="8"/><rect class="void" x="80" y="26" width="240" height="50" rx="6"/><line class="bridge" x1="200" y1="26" x2="200" y2="90"/>`+T("Réacteur (puits sans fond)",200,22,'class="s"')
+  +`<rect class="k" x="180" y="92" width="40" height="14" rx="3"/>`+T("porte (nœud au-dessus)",290,104,'class="s"')
+  +`<rect class="z2" x="40" y="110" width="320" height="120" rx="8"/>`+T("Salle sûre",200,135,'class="b"')
+  +[[110,158],[290,158],[110,194],[290,194]].map(([x,y])=>`<rect class="z" x="${x-12}" y="${y-12}" width="24" height="24" rx="3"/>`).join("")+T("piliers : nœuds à l'intérieur",200,170,'class="s"')
+  +T("Hydre",62,190,'class="s"')+T("Hydre",338,190,'class="s"')+T("câbles rouges = porte, jaunes = réacteur",200,224,'class="s"'))
+};
+const MEDIA={
+ "desert-perpetual":[
+  {img:WG+"4/4c/Iatros_on_Guard.jpg",v:["mmdd3QE70HI","COMPLETE Walkthrough Guide to Iatros (Wyvern Boss)"]},
+  {img:WG+"4/49/Agraios_Hobgoblin.jpg",v:["OfqexViwYKw","COMPLETE Walkthrough Guide to Agraios (Hobgoblin Boss)"],map:"inverse"},
+  {img:WG+"b/b7/Epoptes.jpg",v:["s_-sc0M2DzE","COMPLETE Walkthrough Guide to Epoptes (Hydra Boss) - EVERY ROLE"]},
+  {img:WG+"e/e2/KoregosInfobox.jpg",v:["W15XEdgPOxE","COMPLETE Walkthrough Guide to Koregos (Final Boss) - EVERY ROLE"]}],
+ "crotas-end":[
+  {img:WG+"a/a4/Crota_End_Team.jpg",v:["vnDSsFNiUNU","Crota's End 1st Encounter Guide - Traverse the Abyss"],mapImg:WG+"f/fe/The_Abyss.png"},
+  {img:WG+"8/8d/CrotasEnd2.jpg",v:["WDsqo-HJLTo","Crota's End Bridge (2nd Encounter) Complete Guide"],map:"bridge"},
+  {img:WG+"8/82/YutD2.jpg",v:["HmGSnPsk_bs","Crota's End - Ir Yut Encounter Guide (Destiny 2)"]},
+  {img:WG+"9/99/CrotaInfoboxD2.jpg",v:["OLrCcNhPD5A","Crota Son of Oryx - Final Encounter In-Depth Guide (Beginner Friendly)"]}],
+ "deep-stone-crypt":[
+  {img:WG+"1/12/DSCRaidInfobox.jpg",v:["RN8V_pSjAQM","Sparrow Section Guide: Made Easy, No cheese"]},
+  {img:WG+"d/d6/SentinelServitor2.jpg",v:["hbW_UWdWK1s","EVERYTHING You Need to Know for CRYPT SECURITY"],map:"crypt"},
+  {img:WG+"d/db/AtraksInfobox.jpg",v:["DhhtGJAy7fE","Deep Stone Crypt - Atraks-1 QUICK & EASY GUIDE!"],map:"atraks"},
+  {img:WG+"2/20/Taniks3.jpg",v:["KbbwNH-wgLI","How To: Complete / Survive the DESCENT"]},
+  {img:WG+"f/fa/TaniksR3.jpg",v:["htPnj2oPzCM","Deep Stone Crypt Raid: Taniks, Reborn Encounter/Guide!"]},
+  {img:WG+"7/7c/Taniks_the_Scarred.jpg",v:["mVjAC1g94u8","How To: Defeat Taniks (Deep Stone Crypt Guide)"],map:"taniks"}],
+ "equilibrium":[
+  {img:WG+"0/00/Behemoth2.jpg",v:["Vj2Sf1CGUDA","First encounter Equilibrium. How to access the Harvester!"]},
+  {img:WG+"2/2f/HarrowDredgenInfo.jpg",v:["TPOOKeIdsYo","Second encounter Equilibrium. How to defeat Harrow, Dredgen-Apprentice!"]},
+  {img:WG+"7/75/DredgenSereInfo.jpg",v:["g_gnrPTtk10","Donjon Équilibre - Étape 3 : Dredgen Sere (en français)"]}],
+ "sundered-doctrine":[
+  {img:WG+"5/5f/SunderedDoctrineArt.png",v:["IJ_oHM_NJ0g","IN-DEPTH 1st Encounter Sundered Doctrine Guide"]},
+  {img:WG+"0/0b/Zoetic_Cropped.jpg",v:["E0ifZTN2kS0","Defeat the Zoetic Lockset! Second Encounter Guide Sundered Doctrine"]},
+  {img:WG+"a/a5/Kerrev0.jpg",v:["5MlKEEqQhCE","Boss Encounter Sundered Doctrine. Defeat Kerrev the Erased!"]}],
+ "spire-of-the-watcher":[
+  {img:WG+"d/d7/2022_S19_Dungeon_PressKit_Dungeon_Compressed_005.jpg",v:["2sPn1i_taRA","\"Begin the Ascent\" Encounter - Spire of the Watcher"]},
+  {img:WG+"e/e6/WATCHERdungeon.jpg",v:["X96h1syrSjI","First Encounter (Ascend the Spire) IN-DEPTH Guide!"]},
+  {img:WG+"c/c6/AkelousInfobox.jpg",v:["y6_Dwt_AhEc","Spire of the Watcher Dungeon Guide - AKELOUS"],map:"akelous"},
+  {img:WG+"9/93/PersysInfobox.jpg",v:["SiK97pvegRo","Spire of the Watcher - FINAL BOSS - Guide Mechanics and tips"],map:"persys"}]
+};
+const vidCard=([id,t])=>`<a class="vid" href="${YT(id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span><small>Vidéo explicative${/français/.test(t)?"":" (en anglais)"}</small><b>${t}</b></span></a>`;
 function sig(a){
   const n=a.enc.length,c=a.type==="raid"?6:a.type==="donjon"?5:4,R=56;
   const pts=[...Array(c)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/c;return (75+R*Math.cos(t)).toFixed(1)+","+(75+R*Math.sin(t)).toFixed(1)}).join(" ");
@@ -304,7 +395,7 @@ function renderWeek(){
 }
 function renderDetail(a){
   const [cl,cc]=CONF[a.conf];
-  const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}"><h3>${e.name}</h3><div class="boss">${e.boss}</div><div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div></article>`).join("");
+  const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}">${(m=>`<div class="ehead${m.img?"":" noimg"}">${m.img?`<img src="${m.img}" alt="${e.boss}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()">`:""}<div><h3>${e.name}</h3><div class="boss">${e.boss}</div></div></div>${m.map?MAPS[m.map]:m.mapImg?`<figure class="map"><img src="${m.mapImg}" alt="Plan de la zone" loading="lazy"><figcaption>Plan de la zone (Destinypedia).</figcaption></figure>`:""}`)((MEDIA[a.id]||[])[i]||{})}<div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div>${((MEDIA[a.id]||[])[i]||{}).v?vidCard(MEDIA[a.id][i].v):""}</article>`).join("");
   $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div>${a.intro?`<p class="note">${a.intro}</p>`:""}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
 }
 function route(){
