@@ -304,12 +304,12 @@ function pump() {
     const [t, h] = key.split(":");
     if (t === "p") { fetchPrism().finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); }); continue; }
     bget(`/Destiny2/Manifest/${t === "d" ? "DestinyDamageTypeDefinition" : "DestinyInventoryItemDefinition"}/${h}/?lc=fr`)
-      .then(d => { IC[key] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "" }; })
+      .then(d => { IC[key] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "", c: d.classType }; })
       .catch(e => { if (e instanceof TypeError) netOk = false; else IC[key] = { n: "", i: "" }; })
       .finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); });
   }
 }
-const SUBC = { titan: { arc: 2932390016, solar: 2550323932, void: 2842471112, strand: 242419885, stasis: 613647804 }, hunter: { arc: 2328211300, solar: 2240888816, void: 2453351420, strand: 3785442599, stasis: 873720784 }, warlock: { arc: 3168997075, solar: 3941205951, void: 2849050827, strand: 4204413574, stasis: 3291545503 } };
+const SUBC = { titan: { arc: 2932390016, solar: 2550323932, void: 2842471112, strand: 242419885, stasis: 613647804, prismatic: 1616346845 }, hunter: { arc: 2328211300, solar: 2240888816, void: 2453351420, strand: 3785442599, stasis: 873720784, prismatic: 4282591831 }, warlock: { arc: 3168997075, solar: 3941205951, void: 2849050827, strand: 4204413574, stasis: 3291545503, prismatic: 3893112950 } };
 // Les sous-classes prismatiques ne figurent pas dans nos données : on les cherche une fois dans l'armurerie Bungie.
 let prismP = null;
 function fetchPrism() {
@@ -324,7 +324,12 @@ function fetchPrism() {
     for (const c of CLASSN) if (!IC["p:" + c]) IC["p:" + c] = { n: "", i: "" };
   })();
 }
-function subKey(v) { const [c, e] = v.split(":"); return e === "prismatic" ? "p:" + c : SUBC[c] && SUBC[c][e] ? "i:" + SUBC[c][e] : null; }
+const PRISM = [1616346845, 4282591831, 3893112950];
+function subKey(v) {
+  const [c, e] = v.split(":");
+  if (e === "prismatic") { const ks = PRISM.map(h => "i:" + h); ks.forEach(k => look(k)); const hit = ks.find(k => IC[k] && IC[k].c === CLASSN.indexOf(c)); if (hit) return hit; }
+  return SUBC[c] && SUBC[c][e] ? "i:" + SUBC[c][e] : null;
+}
 function paint() {
   for (const im of document.querySelectorAll("img[data-ic],img[data-dmg],img[data-sub]")) {
     const key = im.dataset.sub ? subKey(im.dataset.sub) : im.dataset.dmg ? "d:" + D.dmg[im.dataset.dmg] : D.h[im.dataset.ic] ? "i:" + D.h[im.dataset.ic] : null;
@@ -437,7 +442,7 @@ const BUCKET = { 1498876634: "kinetic", 2465295065: "energy", 953998645: "power"
 // Supposition : Armor 3.0 a gardé les anciens identifiants de stats dans le même ordre.
 const STATH = { 2996146975: "weapons", 392767087: "health", 1943323491: "class", 1735777505: "grenade", 144602215: "super", 4244567218: "melee" };
 const CLASSN = ["titan", "hunter", "warlock"];
-const SUBH = {2932390016:"arc",2550323932:"solar",2842471112:"void",242419885:"strand",613647804:"stasis",2328211300:"arc",2240888816:"solar",2453351420:"void",3785442599:"strand",873720784:"stasis",3168997075:"arc",3941205951:"solar",2849050827:"void",4204413574:"strand",3291545503:"stasis"};
+const SUBH = {1616346845:"prismatic",4282591831:"prismatic",3893112950:"prismatic",2932390016:"arc",2550323932:"solar",2842471112:"void",242419885:"strand",613647804:"stasis",2328211300:"arc",2240888816:"solar",2453351420:"void",3785442599:"strand",873720784:"stasis",3168997075:"arc",3941205951:"solar",2849050827:"void",4204413574:"strand",3291545503:"stasis"};
 async function loadChars() {
   const tok = getTok(); const box = $("bchars"); box.innerHTML = `<div class="empty">Lecture de ton profil…</div>`;
   try {
