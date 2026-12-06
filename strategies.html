@@ -7,17 +7,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-.site{background:#0f1116;color:#ece9e3;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px max(4vw,16px)}
+.site{background:#0b0c10;color:#ece9e3;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px max(3vw,14px);border-bottom:1px solid #23262f}
 .site .brand{font:700 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin-right:8px}
 .site .brand i{font-style:normal;color:#f0722d}
-.site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
+.site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
 .site a:hover{opacity:1}.site a[aria-current=page]{background:#ffffff1f;opacity:1}
 /* VOICE: briefing tactique, net et calme, pour une escouade avant de lancer l'activité
    IDEA: la fiche de mission qu'on garde ouverte sur un second écran pendant le raid
    PICTURE: la liste des activités + la fiche ouverte, avec une frise des rencontres
    COLOUR and TYPE: papier / graphite (commun avec les builds), rouge raid en accent, sarcelle en soutien; Barlow Condensed + Barlow
    LAYOUT: barre d'outils, colonne de liste à gauche, fiche à droite; empilé sous 760px */
-:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#12141a);--panel:light-dark(#ffffff,#1b1e26);--ink:light-dark(#16181d,#e9e7e2);--mute:light-dark(#5d6170,#9da1ad);--line:light-dark(#dcd8cf,#2c3140);--acc:light-dark(#c81e36,#ff5266);--sup:light-dark(#0e5263,#5cc3d6);--soft:light-dark(#fbe9ec,#2a1519);--supsoft:light-dark(#e3f1f4,#10272d)}
+:root{color-scheme:dark;--bg:#121318;--panel:#1b1d24;--panel2:#242731;--ink:#e9e7e2;--mute:#9da1ad;--line:#2e323e;--acc:#ff5266;--sup:#5cc3d6;--soft:#2a1519;--supsoft:#10272d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -268,11 +268,12 @@ let tab="week",q="";
 const byId=id=>A.find(a=>a.id===id);
 const txt=a=>(a.name+" "+a.fr+" "+a.enc.map(e=>e.name+" "+e.boss+" "+e.steps.join(" ")).join(" ")).toLowerCase();
 
+const SKULL=`<g transform="translate(75 92)"><title>Boss</title><path d="M-13,1C-13,-11 -7,-16 0,-16C7,-16 13,-11 13,1L9,4L9,11L-9,11L-9,4Z" fill="var(--ink)"/><ellipse cx="-5.2" cy="-2" rx="3.6" ry="4.2" fill="var(--supsoft)"/><ellipse cx="5.2" cy="-2" rx="3.6" ry="4.2" fill="var(--supsoft)"/><path d="M0,2L-2,6L2,6Z" fill="var(--supsoft)"/><rect x="-5.5" y="7" width="2" height="4" fill="var(--supsoft)"/><rect x="-1" y="7" width="2" height="4" fill="var(--supsoft)"/><rect x="3.5" y="7" width="2" height="4" fill="var(--supsoft)"/></g>`;
 function sig(a){
   const n=a.enc.length,c=a.type==="raid"?6:a.type==="donjon"?5:4,R=56;
   const pts=[...Array(c)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/c;return (75+R*Math.cos(t)).toFixed(1)+","+(75+R*Math.sin(t)).toFixed(1)}).join(" ");
   const ticks=[...Array(n)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;return `<circle cx="${(75+70*Math.cos(t)).toFixed(1)}" cy="${(75+70*Math.sin(t)).toFixed(1)}" r="4" fill="var(--acc)"/>`}).join("");
-  return `<svg class="sig" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)" stroke-width="2"/><polygon points="${pts}" fill="var(--supsoft)" stroke="var(--sup)" stroke-width="2"/>${ticks}<text x="75" y="81" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="var(--ink)">${n}</text></svg>`;
+  return `<svg class="sig" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)" stroke-width="2"/><polygon points="${pts}" fill="var(--supsoft)" stroke="var(--sup)" stroke-width="2"/>${ticks}<text x="75" y="68" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="24" fill="var(--ink)">${n}</text>${SKULL}</svg>`;
 }
 
 function renderTabs(){
