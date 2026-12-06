@@ -65,7 +65,7 @@ input[type=range]{padding:0;min-height:32px;accent-color:var(--el);border:0;back
 .modp input{margin-bottom:6px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(640px,92vw);width:100%}
 dialog::backdrop{background:#0008}
-.bung ol{padding-left:20px;margin:6px 0}.bung li{margin:4px 0}
+.bung summary{cursor:pointer;color:var(--mute);min-height:32px}.bung ol{padding-left:20px;margin:6px 0}.bung li{margin:4px 0}
 .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
 .empty{color:var(--mute);padding:20px;text-align:center}
 .note{font-size:13px;color:var(--mute);margin-top:6px}
@@ -78,7 +78,7 @@ dialog::backdrop{background:#0008}
     <h1>Mes builds Destiny 2</h1>
     <div id="status">Chargement…</div>
   </div>
-  <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
+  <div class="row"><div class="tabs" role="group" aria-label="Classe" id="tabs"></div><button class="pri" id="hbung" hidden>Se connecter avec Bungie</button></div>
 </header>
 <main>
   <aside>
@@ -89,9 +89,9 @@ dialog::backdrop{background:#0008}
     <div class="row" style="margin-top:14px"><button class="sm ghost" id="exp">Exporter (copier)</button><button class="sm ghost" id="imp">Importer</button></div>
   </aside>
   <div>
+    <section class="card bung" id="bungie" style="margin:0 0 18px"></section>
     <div id="sheet"></div>
     <div id="editor"></div>
-    <section class="card bung" id="bungie"></section>
   </div>
 </main>
 <dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt"></h2><div id="dlgb"></div><div class="row" style="justify-content:flex-end;margin-top:12px" id="dlga"></div></form></dialog>
@@ -265,17 +265,18 @@ function renderBungie() {
   const tok = getTok();
   let h = `<h2>Mes personnages Bungie</h2>`;
   if (!ready) {
-    h += `<p>La connexion à ton compte Bungie est prête dans le code, mais cette page ne peut pas encore joindre bungie.net. Pour l'activer :</p>
+    h += `<details><summary>La connexion à ton compte Bungie n'est pas disponible sur cette page. Pourquoi ?</summary><p>Cette page ne peut pas joindre bungie.net. Pour l'activer :</p>
     <ol><li>Héberger l'appli sur un site à elle (les pages claude.ai bloquent les appels vers bungie.net).</li>
     <li>Enregistrer l'appli sur <a href="https://www.bungie.net/en/Application">bungie.net/en/Application</a> (client OAuth « Public », URL de redirection = l'adresse du site).</li>
     <li>Tu cliques sur « Se connecter avec Bungie » : la connexion se fait sur bungie.net, l'appli ne voit jamais ton mot de passe.</li></ol>
-    <p class="hint">Ensuite tes trois personnages s'affichent ici avec leur équipement, et un bouton crée un build à partir de ce que chacun porte.</p>`;
+    <p class="hint">Ensuite tes trois personnages s'affichent ici avec leur équipement, et un bouton crée un build à partir de ce que chacun porte.</p></details>`;
   } else if (!tok) {
     h += `<p>Connecte-toi sur bungie.net pour lire tes personnages et leur équipement.</p><button class="pri" id="blogin">Se connecter avec Bungie</button>`;
   } else {
     h += `<div class="row"><button id="bload">Charger mes personnages</button><button class="ghost sm" id="blogout">Se déconnecter</button></div><div id="bchars" class="chars"></div>`;
   }
   $("bungie").innerHTML = h;
+  const hb = $("hbung"); hb.hidden = !ready; hb.textContent = tok ? "Mes personnages Bungie" : "Se connecter avec Bungie";
 }
 function tint() { const b = curB(); const c = b && EL[b.element] ? EL[b.element][1] : "#f0722d"; document.documentElement.style.setProperty("--el", c); }
 function renderAll() { tint(); try { localStorage.setItem("d2cls", S.cls); } catch (e) {} renderTabs(); renderList(); renderSheet(); renderEditor(); }
@@ -422,8 +423,10 @@ async function importChar(prof, cid, btn) {
   } catch (e) { btn.textContent = "Échec : " + e.message; }
 }
 function guessEl(d) { const t = JSON.stringify(d.displayProperties).toLowerCase(); return /solaire|solar/.test(t) ? "solar" : /arc/.test(t) ? "arc" : /néant|void/.test(t) ? "void" : /filobscur|strand/.test(t) ? "strand" : /stase|stasis/.test(t) ? "stasis" : "solar"; }
+$("hbung").addEventListener("click", () => { if (getTok()) { $("bungie").scrollIntoView({ behavior: "smooth" }); loadChars(); } else bLogin(); });
+function bLogin() { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
 $("bungie").addEventListener("click", e => {
-  if (e.target.id === "blogin") { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
+  if (e.target.id === "blogin") bLogin();
   if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); renderBungie(); }
   if (e.target.id === "bload") loadChars();
 });
