@@ -1,0 +1,23 @@
+{
+  "name": "Build_strat · Destiny 2",
+  "short_name": "Build_strat",
+  "description": "Raids et donjons de la semaine, guides de stratégie et builds de tes Gardiens Destiny 2.",
+  "lang": "fr",
+  "id": "./semaine.html",
+  "start_url": "./semaine.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121318",
+  "theme_color": "#0b0c10",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Cette semaine", "url": "./semaine.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Builds", "url": "./", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Stratégies", "url": "./strategies.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
