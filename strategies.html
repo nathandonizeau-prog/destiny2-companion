@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build_strat · Stratégies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+.site{background:#0f1116;color:#ece9e3;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px max(4vw,16px)}
+.site .brand{font:700 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin-right:8px}
+.site .brand i{font-style:normal;color:#f0722d}
+.site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
+.site a:hover{opacity:1}.site a[aria-current=page]{background:#ffffff1f;opacity:1}
+/* VOICE: briefing tactique, net et calme, pour une escouade avant de lancer l'activité
+   IDEA: la fiche de mission qu'on garde ouverte sur un second écran pendant le raid
+   PICTURE: la liste des activités + la fiche ouverte, avec une frise des rencontres
+   COLOUR and TYPE: papier / graphite (commun avec les builds), rouge raid en accent, sarcelle en soutien; Barlow Condensed + Barlow
+   LAYOUT: barre d'outils, colonne de liste à gauche, fiche à droite; empilé sous 760px */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#12141a);--panel:light-dark(#ffffff,#1b1e26);--ink:light-dark(#16181d,#e9e7e2);--mute:light-dark(#5d6170,#9da1ad);--line:light-dark(#dcd8cf,#2c3140);--acc:light-dark(#c81e36,#ff5266);--sup:light-dark(#0e5263,#5cc3d6);--soft:light-dark(#fbe9ec,#2a1519);--supsoft:light-dark(#e3f1f4,#10272d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+header{background:var(--bg);color:var(--ink);padding:18px max(4vw,16px) 0;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:auto}
+header h1{font-size:clamp(28px,4vw,40px)}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+#q{width:min(340px,100%);height:44px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;font-size:16px}
+#q::placeholder{color:var(--mute)}
+.tabs{display:flex;gap:6px;max-width:1240px;margin:16px auto 0;padding-bottom:14px;overflow-x:auto}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;font:600 19px "Barlow Condensed",sans-serif}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;max-width:1240px;margin:auto;padding:24px max(4vw,16px) 64px}
+#list{display:flex;flex-direction:column;gap:6px;align-self:start}
+.item{display:block;width:100%;text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer}
+.item:hover{border-color:var(--mute)}
+.item[aria-current=true]{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.item b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.item small{color:var(--mute);font-size:13px}
+.grp{font-size:13px;color:var(--mute);margin:10px 2px 2px;font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.hot{background:var(--soft);color:var(--acc)}
+.ok{background:var(--supsoft);color:var(--sup)}
+.short{background:var(--line);color:var(--mute)}
+#detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:20px;padding:24px;border-bottom:1px solid var(--line);align-items:center}
+.hero h2{font-size:clamp(30px,4vw,46px)}
+.sub{color:var(--mute);margin:6px 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
+.meta span b{color:var(--mute);font-weight:500;margin-right:4px}
+.sig{width:150px;height:150px}
+.note{margin:14px 0 0;padding:10px 12px;border-radius:6px;background:var(--supsoft);font-size:14px}
+.note.warn{background:var(--soft)}
+.strip{display:flex;gap:6px;padding:14px 24px;border-bottom:1px solid var(--line);overflow-x:auto}
+.strip a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.strip a:hover{border-color:var(--acc)}
+.enc{padding:24px;border-bottom:1px solid var(--line)}
+.enc:last-child{border-bottom:0}
+.enc h3{font-size:24px}
+.boss{color:var(--acc);font-weight:600;font-size:14px;margin:4px 0 14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px}
+.enc h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600}
+.enc ol,.enc ul{margin:0 0 14px;padding-left:20px}
+.enc li{margin-bottom:5px}
+.roles li b{color:var(--sup)}
+.week{padding:24px}
+.week h2{font-size:30px}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+.wk button{text-align:left;padding:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:44px}
+.wk button:hover{border-color:var(--acc)}
+.wk b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.wk small{color:var(--mute)}
+.empty{padding:20px;color:var(--mute)}
+footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--mute);font-size:13px}
+footer a{color:var(--sup)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.sig{display:none}.cols{grid-template-columns:minmax(0,1fr);gap:0}#list{max-height:none}}
+@media(prefers-reduced-motion:no-preference){#detail{animation:in .25s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="./">Builds</a><a href="strategies.html" aria-current="page">Stratégies</a></nav>
+<header>
+  <div class="top">
+    <div><h1>Guide d'escouade</h1><p>Stratégies Destiny 2 : raids, donjons et activités. Semaine du 1er au 8 décembre 2026.</p></div>
+    <input id="q" type="search" placeholder="Chercher un raid, un boss, une mécanique…" aria-label="Rechercher">
+  </div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</header>
+<main>
+  <aside id="list" aria-label="Activités"></aside>
+  <section id="detail" aria-live="polite"></section>
+</main>
+<footer>
+  <p>Destiny 2 ne reçoit plus de nouveau contenu depuis la mise à jour « Monument of Triumph » du 9 juin 2026 : la liste ci-dessous est donc complète. Le reset hebdomadaire a lieu le mardi à 18 h (heure de Paris). Chaque fiche donne le nom anglais puis le nom français du jeu ; les noms des rencontres et certains termes de mécanique restent en anglais, comme dans la plupart des guides. Noms français vérifiés sur novarcan.com. Sources principales : thegamepost.com, shacknews.com, kyberscorner.com, help.bungie.net.</p>
+</footer>
+<script>
+{
+const E=(name,boss,steps,roles=[],tips=[])=>({name,boss,steps,roles,tips});
+const A=[
+/* ---------- RAIDS ---------- */
+{id:"desert-perpetual",type:"raid",name:"The Desert Perpetual",fr:"Désert Perpétuel",exp:"The Edge of Fate (2025)",loc:"Kepler",size:6,conf:"ok",
+ intro:"Le raid le plus récent. Les trois premières rencontres se font dans l'ordre que vous voulez : montez dans la tour de cristal violette, prenez l'ascenseur central et choisissez la plateforme. Koregos est toujours la dernière. Après un premier clear, vous pouvez aller directement au boss final.",
+ enc:[
+ E("Living Rhythm","Iatros, Inward-Turned (plateforme Wyvern)",
+  ["Six Minotaures apparaissent. En mourant, ils lâchent un Chronos bleu, blanc ou rouge.","Déposez les Chronos dans le Sablier central : chaque dépôt met le minuteur d'échec en pause.","À 4 cumuls de Diastole, vous êtes projeté en l'air. Une des trois plaques s'allume en blanc : le grimpeur se met dessus et prend le débuff Absolute Temporality.","L'équipe des piliers tire sur la boîte Vex du bas pour créer trois plateformes. Le grimpeur monte et attrape le petit cube blanc en haut.","Recommencez avec la boîte du milieu, puis celle du haut. Au troisième cube, la phase de dégâts commence.","Couleur du Chronos et position du boss : rouge = apparaît au rouge puis va au bleu ; bleu = bleu puis blanc ; blanc = blanc puis bleu."],
+  ["<b>Coureurs (2)</b> : tuent les Minotaures et apportent les Chronos au Sablier, y compris pendant les dégâts.","<b>Piliers (3)</b> : tirent sur les boîtes Vex pour faire les plateformes.","<b>Grimpeur (1)</b> : prend le débuff et récupère les cubes."],
+  ["La fenêtre de dégâts dure 15 à 20 secondes : gardez vos supers pour elle.","Pendant les dégâts, quelqu'un doit quand même tuer un Minotaure et déposer son Chronos, sinon c'est l'échec."]),
+ E("Inverse Function","Agraios, Inherent (plateforme Hobgoblin)",
+  ["Agraios se divise en trois : Cyclical (gauche), Absolute (milieu), Constant (droite).","Tuez l'Hydre géante. Cinq Minotaures apparaissent et lâchent des Chronons cobalt : chargez avec eux les cinq anneaux (numérotés 1 à 5 de gauche à droite).","Quand les anneaux sont chargés, trois Wyverns apparaissent sous les plateformes des boss. L'équipe 1 tue la sienne et prend son débuff (A Cyclical, B Absolute, C Constant).","Le plus rapide active le pilier Vex sous son boss pour gagner Temporal Alignment. Ce joueur ne doit pas mourir.","Les anneaux deviennent rouges : les porteurs de débuff annoncent les deux anneaux qui ne brillent pas, et l'équipe 2 y apporte des Chronons bleus.","Le joueur A traverse les cinq anneaux : sa grenade devient une cage de détention. Le joueur B se montre au boss et, à 2-3 secondes de la fin de son débuff, A lui lance la cage pour bloquer le laser.","Pendant que A recharge la cage dans les anneaux, tout le monde tape. Jusqu'à deux prolongations, puis retour à la phase 1."],
+  ["<b>Équipe 1 (3)</b> : un joueur par débuff, chacun sur une plaque du milieu.","<b>Équipe 2 (3)</b> : nettoyage et livraison des Chronons."],
+  ["Si vous traînez, le boss vise les joueurs visibles avec un tir mortel : restez à couvert.","À partir de la deuxième boucle, le boss de A n'apparaît plus ; B ou C prend le pylône."]),
+ E("Clear Sight","Epoptes, Lord of Quanta (plateforme Hydre)",
+  ["Nettoyez Gobelins, Fanatiques et Minotaures, puis tuez vite les deux Cyclopes Time Magistrate (un de chaque côté).","Deux joueurs montent en même temps sur la plaque de leur côté pour gagner Constant Temporality (30 s), qui permet de détruire les yeux.","Les lecteurs intérieurs vont dans leur salle latérale, se placent dans le faisceau devant le bouclier et détruisent ses six yeux.","Plus tard, de nouveaux Cyclopes arrivent et un triangle de trois yeux apparaît au-dessus du boss. Les lecteurs extérieurs les tuent, prennent le débuff, et annoncent l'œil du triangle qui ne brille pas.","Les lecteurs intérieurs tirent sur les yeux annoncés sur les piliers : le minuteur s'arrête, puis ils reprennent le débuff.","Les six yeux du bouclier détruits, le lecteur intérieur gagne Probabilistic Lancet, détruit l'œil-lampe intérieur, sort et tire sur l'œil-lampe extérieur : la phase de dégâts commence.","Pendant les dégâts, deux joueurs au hasard doivent casser un bouclier (six yeux puis la lampe) pour prolonger. Deux à trois prolongations possibles."],
+  ["<b>Lecteurs intérieurs (2)</b> : un par salle.","<b>Lecteurs extérieurs (2)</b> : un par côté de la salle centrale, ils font les annonces.","<b>Nettoyeurs (2)</b> : protègent les lecteurs intérieurs."],
+  ["Mettez-vous d'accord avant de lancer sur la façon de nommer les yeux (haut, gauche, droite…)."]),
+ E("End Times","Koregos, The Worldline (rencontre finale)",
+  ["Activez le cube Vex central : vous avez six minutes. Trois grosses Hydres apparaissent sur les plaques du milieu ; cachez-vous derrière un pilier quand le boss vous vise.","Une fois les Hydres mortes, montez ensemble sur les plaques pour prendre les débuffs.","Brisez les quatre armes de Koregos : de l'énergie Vex apparaît sur quatre petites colonnes.","Les joueurs A, B et C se retrouvent à une colonne. B annonce la couleur de Chronon voulue par le Sablier, A demande à C si une mine précise est la bonne, B la casse, C prend le Chronon et le dépose.","Quand le Sablier est plein, un diamant Vex apparaît : cassez-le pour passer en phase 2.","Le boss devient une plateforme géante. En haut, A, B et C tournent dans le sens horaire vers ses armes verticales : A et C se placent là où manque le cube du triangle, B active le cube vide. Quatre fois de suite, puis dégâts.","Pendant les dégâts, le joueur D (souvent avec Tractor Cannon) dépose les bons Chronons pour prolonger ; les autres tirent sur les yeux du boss en évitant les lasers.","À la fin, un minuteur « Decoherence Imminent » de 30 s démarre : quittez la plateforme du boss avant zéro."],
+  ["<b>A, B, C</b> : un par débuff, gèrent l'énergie Vex et les cubes.","<b>D</b> : Chronons pendant les dégâts, porte Tractor Cannon.","<b>Les autres</b> : nettoyage puis dégâts."],
+  ["Les guides ne sont pas d'accord sur quelle plaque donne quel débuff (Cyclical à gauche ou à droite) : vérifiez en jeu au premier essai.","Le nom exact du boss est « Koregos » ; la deuxième partie de son titre varie selon les sources."])]},
+
+{id:"crotas-end",type:"raid",name:"Crota's End",fr:"La Chute de Cropta",exp:"Saison de la Sorcière (2023), raid de Destiny 1 remis au goût du jour",loc:"Lune, Gouffre",size:6,conf:"ok",hot:true,
+ intro:"Tout tourne autour du Calice de Lumière (Chalice of Light) : tenez-le jusqu'à ce qu'il soit chargé, puis passez-le. Celui qui l'a chargé devient Éclairé (Enlightened) et peut faire une action de rencontre (une seule, ensuite le buff disparaît). Le garder trop longtemps tue.",
+ enc:[
+ E("The Abyss","Traversée dans le noir",
+  ["Avancez de lanterne en lanterne : un joueur Éclairé allume chaque lanterne et remet à zéro le minuteur de ténèbres (60 s, mortel à zéro).","Restez près des lanternes pour réduire le Poids des Ténèbres qui vous ralentit.","Aux lanternes avec un Nœud de préservation, déposez le Calice pour activer la série suivante.","À la fin, un Éclairé active la plaque du pont et l'équipe tient contre Ogres, Chevaliers et Esclaves."],
+  ["<b>Porteur du Calice</b> : charge et passe le Calice.","<b>Éclaireurs (2)</b> : allument les lanternes et annoncent le nœud.","<b>Les autres</b> : nettoyage."],
+  ["Le nœud est à une ou deux lanternes près, au hasard : annoncez-le vite."]),
+ E("The Bridge","Gardiens du portail",
+  ["Un Éclairé active la plaque pour faire apparaître le pont. Gardez toujours un joueur sous chaque totem Annihilateur, sinon c'est l'échec.","Un Porteur d'épée apparaît : seul un Éclairé peut ramasser son épée.","Le porteur traverse, tue le Gardien (seule l'épée lui fait des dégâts) puis range l'épée dans un nœud.","Traversez par groupes. Dès que trois joueurs sont de l'autre côté, ce sont eux qui font le pont.","À six de l'autre côté, tenez les vagues jusqu'aux derniers Gardiens et achevez-les avec les épées rangées."],
+  ["<b>Totems (2)</b> : un joueur sous chaque totem en permanence.","<b>Épéiste</b> : traverse en premier.","<b>Les autres</b> : nettoyage, fusils de précision et éclaireurs."],
+  ["Méthode courante : tout le monde est Éclairé sauf un, qui traverse le premier avec l'épée. Personne ne doit mourir, sinon il faut refaire passer le Calice."]),
+ E("Ir Yut, the Deathsinger","Ir Yût",
+  ["Séparez-vous en deux équipes de trois. Tuez les Chevaliers Boursouflés pour que les Hurleurs ouvrent la salle du cristal central où se trouve le Calice.","Chargez le Calice jusqu'à avoir trois Éclairés. Un éclaireur annonce les Sorcières (tours d'angle et salles au-dessus du cristal).","Tuez toutes les Sorcières en même temps : le bouclier d'Ir Yût tombe à la première.","Toute l'équipe tape Ir Yût jusqu'au cran de vie avant la fin de son chant mortel.","Une Sorcière de plus à chaque phase de dégâts (3, puis 4, puis 5)."],
+  ["<b>Équipe gauche / équipe droite (3+3)</b> : chacune ses Sorcières.","<b>Éclaireur</b> : annonce les positions.","<b>Éclairés</b> : peuvent utiliser Expunge pour un gros burst."],
+  ["Une équipe du premier jour a terminé en deux phases avec Divinity et cinq Thunderlord, un Expunge par phase."]),
+ E("Crota, Son of Oryx","Cropta (Crota en anglais)",
+  ["Tuez les Chevaliers bombardiers des tours : Ogres et Porteur d'épée apparaissent.","Les épées enlèvent le bouclier de Cropta : il en faut deux ou trois.","Ne passez le Calice que dans un rayon de lumière.","À chaque phase de dégâts, une Oversoul apparaît et tue l'équipe au bout de 30 s : un Éclairé doit la détruire, ce qui termine la phase. Faites-le au dernier moment.","Recommencez (au moins trois phases) jusqu'au dernier carré de vie. Gardez munitions lourdes et supers pour la fin, et un Éclairé pour la dernière Oversoul."],
+  ["<b>Épéistes (3)</b> : enlèvent le bouclier.","<b>Oversoul (1)</b> : Éclairé réservé à la Oversoul.","<b>Les autres</b> : dégâts, Expunge si Éclairés."],
+  ["Visez quatre Éclairés : trois pour les épées, un pour la Oversoul.","Armes et sous-classes conseillées : Divinity, Tractor Cannon, The Lament, Leviathan's Breath, Puits de rayonnement, Burning Maul, Gathering Storm."])]},
+
+{id:"deep-stone-crypt",type:"raid",name:"Deep Stone Crypt",fr:"Crypte de la Pierre",exp:"Au-delà de la Lumière (2020)",loc:"Europe",size:6,conf:"ok",hot:true,
+ intro:"Trois buffs reviennent tout le raid : Opérateur (tire sur les claviers et libère), Scanner (voit ce qui brille) et Suppresseur (étourdit). Ils tombent des Vandales ou se prennent aux terminaux.",
+ enc:[
+ E("Pike & Sparrow","Traversée de la tempête",
+  ["Allez de bulle en bulle sur les icebergs. Hors d'une bulle, le Gel s'accumule : à 10 cumuls vous mourez.","Des gardes du Conseil Sombre et des Brigs défendent les bulles."],[],
+  ["Un coffre secret se cache dans les icebergs juste avant la dernière descente."]),
+ E("Crypt Security","Système de sécurité",
+  ["Deux côtés, clair et sombre. Un Opérateur prend son buff au terminal et descend au sous-sol ; un Vandale lâche le buff Scanner.","Le Scanner regarde à travers le sol et annonce les claviers qui brillent en bas. L'Opérateur du sous-sol tire sur les quatre bons claviers, puis renvoie le buff.","Dégâts : le Scanner du sous-sol annonce lequel des six fusibles brille, l'équipe du haut le détruit.","Si les six ne tombent pas en une rotation, l'Opérateur du haut doit libérer le Scanner du sous-sol avant que celui-ci soit purgé par le feu."],
+  ["<b>Opérateur</b> : claviers, puis libération.","<b>Scanner</b> : annonces.","<b>Les autres</b> : capitaines Surcharge, Servants sentinelles (ils coupent les terminaux), Shanks explosifs."],
+  ["Xenophage et Fourth Horseman sont très efficaces ici."]),
+ E("Atraks-1, Fallen Exo","Atraks-1",
+  ["Trois joueurs montent dans l'espace, trois restent dans la Crypte.","Le Scanner repère la seule réplique d'Atraks qui brille dans sa zone (quatre par zone) et l'équipe la tue.","La réplique tuée donne un débuff Réplication : son porteur meurt en 40 s environ s'il n'est pas éjecté.","L'Opérateur repère le clavier de sas qui brille, fait entrer le porteur dans le sas et lui tire dans la tête pour retirer le débuff.","Après huit débuffs éjectés, tout le monde monte dans l'espace pour le dernier carré : le Scanner annonce chaque cible jusqu'à la mort du boss."],
+  ["<b>Scanner</b> et <b>Opérateur</b> : un par zone.","<b>Les autres</b> : dégâts sur les répliques."],
+  ["The Lament est le meilleur choix ; Riskrunner aide les joueurs moins puissants."]),
+ E("Descent","Saut de plateformes",["Parcours le long de l'extérieur de la station, puis retour à l'intérieur."],[],["Un coffre est sur une plateforme à gauche."]),
+ E("Taniks, Reborn (Rapture)","Taniks, sans phase de dégâts",
+  ["Le but est de déposer des noyaux nucléaires. Le Scanner voit quels réceptacles brillent ; l'Opérateur tire sur les claviers pour libérer les noyaux.","Le Suppresseur étourdit Taniks en lui tirant dessus depuis le dessous de trois drones, l'un après l'autre. On ne peut déposer qu'après l'étourdissement.","Le porteur d'un noyau accumule des radiations : passez le noyau avant 10 cumuls.","Après chaque dépôt, un buff au hasard est désactivé : on peut le reprendre au terminal, mais avec 45 s d'attente.","Assez de noyaux déposés : la trappe centrale s'ouvre. Sautez et courez jusqu'au bout, Taniks tue ceux qu'il rattrape."],
+  ["<b>Scanner</b>, <b>Opérateur</b>, <b>Suppresseur</b> : un chacun.","<b>Porteurs (3)</b> : se passent les noyaux."]),
+ E("Taniks, the Abomination","Taniks",
+  ["Trois équipes de deux, une par coin. Nommez les six réceptacles avant de lancer.","Le Scanner trouve les deux réceptacles actifs. Tirez sur deux ailes de Taniks pour faire tomber les noyaux, portez-les en vous les passant avant 10 radiations.","L'Opérateur libère les porteurs piégés dans les champs de force violets (20 s environ).","Le Suppresseur étourdit Taniks depuis les trois drones ; attendez la deuxième détention avant la troisième.","Après quatre noyaux, Taniks va au centre : sautez par-dessus l'anneau de débris extérieur mais pas l'intérieur, puis tapez.","Dernier carré : Taniks se téléporte dans l'arène. C'est un pur test de dégâts."],
+  ["<b>Trois binômes</b> : un par coin.","<b>Scanner</b>, <b>Opérateur</b>, <b>Suppresseur</b> répartis dans les binômes."],
+  ["Ward of Dawn hors des anneaux pour Armes de lumière, Puits de rayonnement à l'intérieur.","Divinity, fusils à pompe à balle, fusils de précision ou lance-grenades à grenades à pointes."])]},
+
+{id:"vault-of-glass",type:"raid",name:"Vault of Glass",fr:"Le Caveau de verre",exp:"Raid de Destiny 1 (2021 dans D2)",loc:"Vénus",size:6,conf:"short",free:true,
+ intro:"Ouvert à tous les joueurs depuis Monument of Triumph.",
+ enc:[E("Opening","Ouverture du Caveau",["Tenez les trois plaques (gauche, milieu, droite) contre les Vex pour faire monter la flèche."]),E("Confluxes","Confluences",["Défendez les confluences : les Fanatiques ne doivent pas les atteindre."]),E("Oracles","Oracles",["Retenez l'ordre dans lequel les Oracles chantent, puis détruisez-les dans le même ordre."]),E("Templar","Le Templier",["La relique brise le bouclier du Templier ; empêchez sa téléportation en vous tenant dans son cercle d'arrivée."]),E("Gorgon's Labyrinth","Gorgones",["Traversez sans être vu par les Gorgones."]),E("Gatekeepers","Gardiens des portails",["Une équipe passe par le portail de Vénus ou de Mars, l'autre tient les plaques et la relique au centre."]),E("Atheon","Atheon, Time's Conflux",["Atheon envoie trois joueurs dans un portail : ils détruisent les Oracles avec la relique et rapportent le buff de dégâts."])]},
+
+{id:"kings-fall",type:"raid",name:"King's Fall",fr:"La Chute du roi",exp:"Raid de Destiny 1 (2022 dans D2)",loc:"Cuirassé",size:6,conf:"short",free:true,
+ intro:"Ouvert à tous les joueurs depuis Monument of Triumph.",
+ enc:[E("Hall of Souls","Ouverture",["Portez les reliques d'un côté à l'autre et passez-les avant qu'elles ne vous tuent."]),E("Basilica","Totems",["Un joueur sous chaque totem avec la bonne marque, que l'on se transmet."]),E("Warpriest","Le Prêtre de guerre",["Tenez les plaques dans l'ordre des glyphes, puis tapez ; abritez-vous derrière l'Oculus."]),E("Golgoroth","Golgoroth",["On se relaie pour prendre le regard de Golgoroth ; les dégâts se font dans les bassins."]),E("Daughters of Oryx","Les Filles d'Oryx",["Un joueur saute de plaque en plaque pour prendre la Lumière, l'équipe s'abrite dans sa bulle."]),E("Oryx, the Taken King","Oryx",["Plaques, Chevaliers et bombes de Lumière sous Oryx pour l'étourdir, puis dégâts."])]},
+
+{id:"salvations-edge",type:"raid",name:"Salvation's Edge",fr:"Orée du Salut",exp:"La Forme finale (2024)",loc:"Le Pâle Cœur",size:6,conf:"short",
+ enc:[E("Substratum","Le Substrat",["Formes géométriques à faire passer entre les joueurs pour bâtir la structure."]),E("Dissipation","Herald of Finality",["Résonance et formes à lire pour ouvrir la phase de dégâts."]),E("Repository","Dépôt",["Résonance et nettoyage pour avancer."]),E("Verity","Vérité",["Énigme des statues et des formes 3D, en deux équipes (dedans / dehors)."]),E("Zenith","Le Témoin",["Glyphes à lire et à reproduire, puis dégâts sur le Témoin."])]},
+
+{id:"root-of-nightmares",type:"raid",name:"Root of Nightmares",fr:"Origine des Cauchemars",exp:"Éclipse (2023)",loc:"Néomuna",size:6,conf:"short",
+ enc:[E("Cataclysm","Cataclysme",["Reliez les nœuds de Lumière et de Ténèbres pour avancer."]),E("Scission","Scission",["Les deux équipes relient les nœuds pour faire des plateformes."]),E("Macrocosm","Explicator",["Alignez les planètes de Lumière et de Ténèbres."]),E("Nezarec","Nezarec",["Liens de Lumière et Ténèbres pour lancer la phase de dégâts."])]},
+
+{id:"vow-of-the-disciple",type:"raid",name:"Vow of the Disciple",fr:"Serment du disciple",exp:"La Reine sorcière (2022)",loc:"Monde du Trône",size:6,conf:"short",
+ enc:[E("Acquisition","Acquisition",["Lisez les symboles dans les salles, déposez les bons au centre."]),E("Caretaker","Le Gardien",["Course de symboles en haut de la salle, avec étourdissements."]),E("Exhibition","Exposition",["Portez la relique de la pyramide et activez les bons symboles."]),E("Rhulk","Rhulk",["Symboles à prendre et à déposer, puis dégâts."])]},
+
+{id:"garden-of-salvation",type:"raid",name:"Garden of Salvation",fr:"Jardin du Salut",exp:"Bastion des Ombres (2019)",loc:"Lune, Arbre noir",size:6,conf:"short",
+ enc:[E("Evade the Consecrated Mind","Fuite",["Fuyez l'Esprit consacré en reliant des faisceaux de lumière."]),E("Summon the Consecrated Mind","Invocation",["Reliez les faisceaux pour charger les plaques."]),E("Consecrated Mind","L'Esprit consacré",["Faisceaux et Éclairement, tirez sur ses yeux pour le blesser."]),E("Sanctified Mind","L'Esprit sanctifié",["Le même principe en plus compliqué, sur deux étages."])]},
+
+{id:"last-wish",type:"raid",name:"Last Wish",fr:"Dernier Vœu",exp:"Renégats (2018)",loc:"Cité des rêves",size:6,conf:"short",
+ enc:[E("Kalli","Kalli, la Corrompue",["Plaques et Chevaliers corrompus, puis dégâts entre les sorts de nettoyage."]),E("Shuro Chi","Shuro Chi",["Énigme des symboles, puis dégâts."]),E("Morgeth","Morgeth",["Ogres et débuffs à gérer en rotation."]),E("The Vault","Le Coffre",["Énigme des symboles en trois équipes."]),E("Riven","Riven",["Le plus long boss du jeu : yeux, coffres et Œil du Témoin."])]},
+
+/* ---------- DONJONS ---------- */
+{id:"equilibrium",type:"donjon",name:"Equilibrium",fr:"Équilibre",exp:"Renegades (décembre 2025)",loc:"Non précisé",size:3,conf:"ok",
+ intro:"Le dernier donjon sorti. Le pouvoir Renegade et les Ombres (Gathering Shadows, puis Shadow Novice, Apprentice et Master) sont au cœur du donjon.",
+ enc:[
+ E("Harvester","Béhémoths",
+  ["Activez le vaisseau au centre. Évitez les capsules Cabal qui tombent : elles tuent net.","Attirez chaque Apprenti sans-nom rouge vers sa matrice et activez la matrice pendant qu'il explose : ça ouvre la porte rouge. Six Apprentis en tout.","Prenez les Sparrows des salles latérales et ramassez les puits Taken pour passer de Gathering Shadows à Shadow Novice (45 s).","Activez le pouvoir Renegade pour entrer en mode Ombre, revenez au centre et brisez les boucliers immunisés.","Après le sixième Apprenti, tuez les Béhémoths."],
+  ["<b>Coureur à Sparrow</b> : fait l'énergie des Ombres.","<b>Matrices</b> : attire les Apprentis.","<b>Nettoyeur</b> : ennemis, capsules, Béhémoths."],
+  ["Seul le pouvoir d'Ombre brise les boucliers immunisés : calez vos fenêtres d'Ombre sur eux."]),
+ E("Harrow, Dredgen-Apprentice","Harrow",
+  ["Tirez sur le fusible au-dessus de la porte pour ouvrir la trappe.","Restez dans les salles en U. Ramassez les puits Taken jusqu'à Shadow Apprentice, puis activez les panneaux lumineux de chaque salle.","Au message « Emergency subsystems activate », revenez au centre et abritez-vous quand Harrow charge son explosion.","Tirez sur les fusibles Arc de chaque côté pour ouvrir deux trous et attirez Harrow dedans : chaque trou enlève un tiers de son bouclier.","Activez d'autres panneaux pour alimenter le générateur de gauche et attirez-le dedans pour finir le bouclier.","Dernier carré : suivez-le de l'autre côté, tuez les Centurions et les tourelles en le blessant."],
+  ["<b>Panneaux</b> : fait le tour du U.","<b>Appât</b> : fusibles, trous, générateur.","<b>Centre</b> : ennemis et surveillance de l'explosion."],
+  ["La mêlée Taken quand il sort d'un trou peut enlever jusqu'à 50 % de son bouclier.","Le générateur ajoute environ 10 s de dégâts, trois fois par combat."]),
+ E("Dredgen Sere","Dredgen Sere",
+  ["Restez à distance au début : son premier coup au sol est mortel.","Un minuteur de 45 s démarre. Montez jusqu'à Shadow Master et tuez les Apprentis sans-nom.","À zéro, vous passez dans l'arène Taken avec cinq Ombres boursouflées : utilisez Shadow Master pour contraindre chacune (le plus haut demande un appareil corrompu qui crée des plateformes fantômes).","Revenez avec cinq cumuls et détruisez les cinq orbes Taken pour lancer les dégâts.","Quand Sere lance l'éclair, tirez sur ses mains qui brillent pour l'arrêter.","Après les dégâts, allez sur les bords : le centre se remplit d'énergie Arc."],
+  ["<b>Ombres</b> : fait l'arène Taken.","<b>Orbes</b> : Apprentis et orbes.","<b>Dégâts</b> : tape et tire sur les mains."]),
+ ]},
+
+{id:"sundered-doctrine",type:"donjon",name:"Sundered Doctrine",fr:"Dogme fragmenté",exp:"Saison Episode Heresy (2025)",loc:"Pyramide",size:3,conf:"ok",hot:true,
+ intro:"Donjon d'énigmes : lentilles, faisceaux et symboles. Prévoyez du temps la première fois.",
+ enc:[
+ E("Riddle","Grims et Subjugateurs",
+  ["Tournez la lentille centrale pour démarrer. Tirez sur le nœud de ténèbres au-dessus de chaque lentille de départ.","Trouvez le symbole manquant avec l'énigme, ou en tuant un Truthspeaker Grim dans une des quatre salles.","Tuez les Subjugateurs pour récupérer des lentilles et orientez le faisceau vers la bonne plaque. Tournez la lentille avant de la poser : reliée au faisceau, elle casse après 3 rotations.","1 faisceau en phase 1, 2 en phase 2, 3 en phase 3. Une mauvaise plaque fait apparaître un Tourmenteur."],
+  ["<b>Solveur</b> : énigme et lentilles.","<b>Nettoyeur</b> : Subjugateurs (contrôle de foule).","<b>Soutien</b> : Grims et dégâts."],
+  ["Queensbreaker aveugle des salles entières.","Lentilles de départ : salle 1 gauche légèrement à gauche, salle 2 centre tout droit, salle 3 droite légèrement à droite, salle 4 gauche vers la droite."]),
+ E("Zoetic Lockset","Les Hurleurs",
+  ["Tuez les Sorciers pour récupérer des éclats de résonance (1 à 3) et déposez-les sur une roue pour déplacer son symbole.","Tirez sur la croix au-dessus d'une roue pour inverser son sens.","Symboles : Ruche = Ogre (à changer en premier), Cerveau = Chevalier et Sorciers, Stop = rien, Kill = phase de dégâts (plus longue à gauche), Commune = boss qui lancent des traqueurs.","Chaque quart de la barre verrouille une roue, de droite à gauche. Objectif : Stop sur les trois roues de droite, Kill sur celle de gauche.","Quand un Kill se verrouille, regroupez-vous et tapez un Hurleur."],
+  ["<b>Roues</b> : deux joueurs.","<b>Sorciers et ennemis</b> : un joueur."],
+  ["Sleeper Simulant, Grand Overture, Anarchy sur chaque Hurleur, Puits de rayonnement ou barricade de Storm's Keep."]),
+ E("Kerrev, the Erased","Kerrev",
+  ["Lisez la plaque centrale : deux énigmes, une vraie, une fausse. Dans le doute, tuez le Grim de la salle de gauche ou de droite.","Orientez les miroirs pour éclairer les mensonges et pas les vérités.","Salle de gauche : tirez sur la face avant de la porte. Salle de droite : montez sur le bloc avant droit et passez accroupi par le tunnel.","Un pilier verrouillé par du Filament ? Tuez un Unwritten Attendant pour le briser.","Lentilles placées : appuyez sur le bouton devant la plaque, abritez-vous de l'Obélisque qui brûle le bouclier, puis tapez."],
+  ["<b>Solveur</b> : lit et oriente.","<b>Nettoyeur</b> : Attendants et ennemis.","<b>Dégâts / soin</b> : boss."],
+  ["Mod de résistance au Filament, Celestial Nighthawk, Storm's Keep, Puits avec Speaker's Sight, fusils à fusion linéaire.","Évitez le corps à corps : le boss suspend."])]},
+
+{id:"spire-of-the-watcher",type:"donjon",name:"Spire of the Watcher",fr:"Flèche de la vigie",exp:"Saison des Séraphins (2022)",loc:"Mars",size:3,conf:"ok",hot:true,
+ intro:"Une seule mécanique pendant tout le donjon : tuez un Minotaure Conduit, tenez-vous dans sa flaque pour gagner Arctrician (30 s), puis tirez sur les nœuds dans l'ordre en suivant les câbles.",
+ enc:[
+ E("Reestablish Power","Ascension",["Partez du générateur et tirez sur les nœuds dans l'ordre, en suivant chaque câble.","Un nœud touché dans le désordre s'éteint au bout de quelques secondes. Quatre nœuds ouvrent la suite."],[],["Cyclopes sur la crête, Gobelins et Harpies au milieu."]),
+ E("Ascend the Spire","Montée",["Même boucle : buff Arctrician puis séries de nœuds le long des câbles de la tour. Chaque série alimente un ascenseur."],[],["Un coffre attend en haut."]),
+ E("Akelous, the Siren's Current","Akelous",["Chargez les nœuds du centre vers les quatre pontons jusqu'aux barres de combustible.","Les quatre barres actives : Akelous va sur l'une d'elles et la phase de dégâts commence.","Détruisez ses yeux rouges puis son boîtier central : 50 % de sa vie au maximum par cycle.","À la fin, il souffle une onde qui projette dans le vide : descendez sur les pontons ou utilisez une capacité."],
+  ["<b>Buff</b> : deux joueurs s'alternent sur les nœuds.","<b>Nettoyeur</b> : Minotaures et Hydres."]),
+ E("Persys, Primordial Ruin","Persys",["Tuez les Hydres Incarceratrices pour faire apparaître les Minotaures Conduits.","Tirez sur les nœuds à l'intérieur des piliers et au-dessus de la porte pour ouvrir la salle du réacteur. Câbles rouges = porte, jaunes = réacteur.","Au message « Reactor Purge Imminent », attirez Persys dans la salle du réacteur et repliez-vous dans la salle sûre.","Persys doit être dans la salle pendant la purge, sinon son bouclier ne tombe pas. Ensuite, tapez et recommencez."],
+  ["<b>Appât</b> : attire Persys.","<b>Nœuds (2)</b> : porte et réacteur."],
+  ["Mode Maître : puissance bloquée 20 sous la vôtre, Minotaures champions de Surcharge."])]},
+
+{id:"vespers-host",type:"donjon",name:"Vesper's Host",fr:"Hôte Vesper",exp:"Episode Revenant (2024)",loc:"Station Vesper",size:3,conf:"short",
+ enc:[E("Activation","Activation",["Remettez en route la station."]),E("Raneiks Unified","Raneiks",["Boss Déchu à gérer en plusieurs copies."]),E("Atraks Sovereign","Atraks",["Boss final, suite de l'histoire d'Atraks."])]},
+{id:"warlords-ruin",type:"donjon",name:"Warlord's Ruin",fr:"Ruine de la Guerrière",exp:"Saison du Vœu (2023)",loc:"Terres de la Lumière Noire",size:3,conf:"short",
+ enc:[E("Rathil","Rathil",["Reliques de lumière et zones d'ombre."]),E("Hefnd's Vengeance","Hefnd",["Feu et Ténèbres à gérer dans l'arène."])]},
+{id:"ghosts-of-the-deep",type:"donjon",name:"Ghosts of the Deep",fr:"Fantômes des Profondeurs",exp:"Éclipse (2023)",loc:"Titan",size:3,conf:"short",
+ enc:[E("Ecthar","Ecthar",["Débuffs de Lumière à se passer pendant les dégâts."]),E("Šimmumah ur-Nokru","Šimmumah",["Combat sous-marin en plusieurs étapes."])]},
+{id:"duality",type:"donjon",name:"Duality",fr:"Dualité",exp:"Saison des Hantés (2022)",loc:"Lune, Leviathan",size:3,conf:"short",
+ enc:[E("Nightmare of Gahlran","Gahlran",["Monde réel et cauchemar : trouvez le vrai Gahlran."]),E("Vault Access","Le Coffre",["Ouvrez les coffres en alternant les deux mondes."]),E("Caiatl's Nightmare","Caiatl",["Cloche et plaques à gérer avant la phase de dégâts."])]},
+{id:"grasp-of-avarice",type:"donjon",name:"Grasp of Avarice",fr:"Étreinte de l'avarice",exp:"30e anniversaire (2021)",loc:"Cosmodrome",size:3,conf:"short",
+ enc:[E("Phry'zhia the Insatiable","Phry'zhia",["Prenez le pouvoir des cristaux, attirez l'ogre dans les pièges."]),E("Captain Avarokk","Avarokk",["Ramassez les engrammes corrompus pour l'affaiblir."])]},
+{id:"prophecy",type:"donjon",name:"Prophecy",fr:"Prophétie",exp:"Season of Arrivals (2020)",loc:"Les Neuf",size:3,conf:"short",
+ enc:[E("Phalanx Echo","Phalanx Echo",["Lumière et Ténèbres : prenez les motes et déposez-les."]),E("Hexahedron","L'Hexaèdre",["Faces du cube à lire et à activer."]),E("Kell Echo","Kell Echo",["Motes et triangles pour ouvrir la phase de dégâts."])]},
+{id:"pit-of-heresy",type:"donjon",name:"Pit of Heresy",fr:"Fosse de l'hérésie",exp:"Saison de l'Aube (2019)",loc:"Lune",size:3,conf:"short",
+ enc:[E("Necropolis","Nécropole",["Tuez les Chevaliers pour ouvrir les portes."]),E("Tombs","Les Tombes",["Portez l'épée de salle en salle avant qu'elle ne vous tue."]),E("Zulmak","Zulmak",["Portez les épées vers les sorts pour retirer son bouclier."])]},
+{id:"shattered-throne",type:"donjon",name:"Shattered Throne",fr:"Le Trône brisé",exp:"Renégats (2018)",loc:"Cité des rêves",size:3,conf:"short",
+ enc:[E("Vorgeth","Vorgeth",["Ogres et Chevaliers dans les coins de l'arène."]),E("Dul Incaru","Dul Incaru",["Tuez les Chevaliers pour obtenir des marques et vous protéger."])]},
+
+/* ---------- ACTIVITÉS ---------- */
+{id:"pantheon",type:"activite",name:"Pantheon",fr:"Panthéon",exp:"Monument of Triumph (2026)",loc:"Phare / Tour",size:6,conf:"ok",hot:true,
+ intro:"Version 2.0 : des boss de raid et de donjon en rotation, avec des défis. Cette semaine : Gahlran (Duality) puis Consecrated Mind (Garden of Salvation).",
+ enc:[E("Gahlran (Reprise)","Boss de Duality",["Le principe reste celui du donjon : alternez monde réel et cauchemar pour trouver le vrai Gahlran."],[],["Les détails du format Panthéon 2.0 ne sont pas encore dans ce guide."]),
+      E("Consecrated Mind (Encore)","Boss du Jardin du Salut",["Faisceaux et Éclairement, puis tirez sur les yeux pour le blesser."])]},
+{id:"grandmaster",type:"activite",name:"Grandmaster Vanguard Alert",fr:"Alerte Avant-garde Grand-maître",exp:"Rotation hebdomadaire",loc:"Variable",size:3,conf:"ok",hot:true,
+ intro:"Cette semaine : Birthplace of the Vile. Arme de Zavala : Seraphine Haze (pistolet mitrailleur, rang 5). Récompense bonus ciblée : Lotus-Eater (arme de poing).",
+ enc:[E("Conseils généraux","Champions et modificateurs",["Lisez les champions de la semaine et équipez les bons mods d'artefact avant de lancer.","Jouez prudemment : les réanimations sont limitées.","Un joueur en soutien (soins ou bulle) fait souvent la différence."])]},
+{id:"trials",type:"activite",name:"Trials of Osiris",fr:"Épreuves d'Osiris",exp:"PvP 3c3",loc:"Variable",size:3,conf:"ok",
+ intro:"Du vendredi au mardi (reset 18 h heure de Paris).",
+ enc:[E("Conseils généraux","3 contre 3",["Restez groupés : un duel perdu à un contre deux coûte souvent la manche.","Communiquez sur la vie des ennemis et les supers."])]}
+];
+
+const TYPES=[["week","Cette semaine"],["raid","Raids"],["donjon","Donjons"],["activite","Activités"]];
+const CONF={ok:["Vérifiée","ok"],short:["Fiche courte","short"]};
+const $=s=>document.querySelector(s);
+let tab="week",q="";
+const byId=id=>A.find(a=>a.id===id);
+const txt=a=>(a.name+" "+a.fr+" "+a.enc.map(e=>e.name+" "+e.boss+" "+e.steps.join(" ")).join(" ")).toLowerCase();
+
+function sig(a){
+  const n=a.enc.length,c=a.type==="raid"?6:a.type==="donjon"?5:4,R=56;
+  const pts=[...Array(c)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/c;return (75+R*Math.cos(t)).toFixed(1)+","+(75+R*Math.sin(t)).toFixed(1)}).join(" ");
+  const ticks=[...Array(n)].map((_,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;return `<circle cx="${(75+70*Math.cos(t)).toFixed(1)}" cy="${(75+70*Math.sin(t)).toFixed(1)}" r="4" fill="var(--acc)"/>`}).join("");
+  return `<svg class="sig" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--line)" stroke-width="2"/><polygon points="${pts}" fill="var(--supsoft)" stroke="var(--sup)" stroke-width="2"/>${ticks}<text x="75" y="81" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="18" fill="var(--ink)">${n}</text></svg>`;
+}
+
+function renderTabs(){
+  $("#tabs").innerHTML=TYPES.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("");
+}
+function renderList(){
+  const cur=location.hash.slice(1);
+  let items=A.filter(a=>tab==="week"?a.hot:a.type===tab);
+  if(q) items=A.filter(a=>txt(a).includes(q));
+  const row=a=>`<button class="item" data-id="${a.id}" aria-current="${a.id===cur}"><b>${a.name}</b><small>${a.fr} · ${a.type==="raid"?"Raid":a.type==="donjon"?"Donjon":"Activité"}</small>${a.hot?'<span class="pill hot">En vedette</span>':""}${a.free?'<span class="pill ok">Gratuit</span>':""}</button>`;
+  $("#list").innerHTML=items.length?(q?`<div class="grp">${items.length} résultat${items.length>1?"s":""}</div>`:"")+items.map(row).join(""):'<div class="empty">Aucun résultat.</div>';
+}
+function renderWeek(){
+  const hot=A.filter(a=>a.hot);
+  $("#detail").innerHTML=`<div class="week"><h2>En vedette cette semaine</h2><p class="sub">Du mardi 1er au mardi 8 décembre 2026. Les raids et donjons en vedette peuvent être farmés.</p><div class="wk">${hot.map(a=>`<button data-id="${a.id}"><b>${a.name}</b><small>${a.type==="raid"?"Raid":a.type==="donjon"?"Donjon":"Activité"} · ${a.enc.length} étape${a.enc.length>1?"s":""}</small></button>`).join("")}</div><p class="note">Toutes les fiches marquées « Vérifiée » ont été recoupées avec des guides publiés. Les « Fiches courtes » ne donnent que les grandes lignes pour l'instant.</p></div>`;
+}
+function renderDetail(a){
+  const [cl,cc]=CONF[a.conf];
+  const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}"><h3>${e.name}</h3><div class="boss">${e.boss}</div><div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div></article>`).join("");
+  $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div>${a.intro?`<p class="note">${a.intro}</p>`:""}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
+}
+function route(){
+  const a=byId(location.hash.slice(1));
+  if(a){ if(!q && tab!=="week" && a.type!==tab) tab=a.type; renderDetail(a);} else renderWeek();
+  renderTabs();renderList();
+}
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("[data-t]");if(t){tab=t.dataset.t;q="";$("#q").value="";if(tab==="week"&&location.hash){history.replaceState(null,"",location.pathname+location.search);}route();return}
+  const j=ev.target.closest("[data-j]");if(j){ev.preventDefault();document.getElementById(j.dataset.j)?.scrollIntoView({behavior:"smooth"});return}
+  const b=ev.target.closest("[data-id]");if(b){if(location.hash==="#"+b.dataset.id)route();else location.hash=b.dataset.id;if(innerWidth<760)$("#detail").scrollIntoView({behavior:"smooth"})}
+});
+$("#q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();renderList()});
+addEventListener("hashchange",route);
+route();
+}
+</script>
+</body>
+</html>
