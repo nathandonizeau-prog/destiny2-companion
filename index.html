@@ -751,14 +751,15 @@ function known(hash, d) {
 }
 // Remplit un build à partir d'objets {hash, bucket, plugs:[hash]} (équipement actuel ou loadout du jeu).
 async function fillBuild(b, entries) {
+  const sdef = h => def(h).catch(() => ({ displayProperties: { name: "" } }));
   for (const en of entries) {
-    const d = await def(en.hash); const slot = BUCKET[en.bucket || (d.inventory || {}).bucketTypeHash]; if (!slot) continue;
+    const d = await sdef(en.hash); if (!d.displayProperties.name && !en.bucket) continue; const slot = BUCKET[en.bucket || (d.inventory || {}).bucketTypeHash]; if (!slot) continue;
     const plugs = en.plugs.filter(h => h && h !== 2166136261);
     if (slot === "subclass") {
       const n = d.displayProperties.name.toLowerCase();
       b.element = SUBH[en.hash >>> 0] || (/prism/.test(n) ? "prismatic" : guessEl(d));
       for (const h of plugs) {
-        const pd = await def(h); const id = (pd.plug || {}).plugCategoryIdentifier || ""; const nm = known(h, pd);
+        const pd = await sdef(h); if (!pd.displayProperties.name) continue; const id = (pd.plug || {}).plugCategoryIdentifier || ""; const nm = known(h, pd);
         if (/supers/.test(id)) b.super = nm; else if (/aspects/.test(id)) b.aspects[b.aspects[0] ? 1 : 0] = nm; else if (/fragments/.test(id)) b.fragments.push(nm);
         else if (/grenades/.test(id)) b.grenade = nm; else if (/melee/.test(id)) b.melee = nm; else if (/class_abilities/.test(id)) b.classAbility = nm; else if (/movement/.test(id)) b.movement = nm;
       }
@@ -766,7 +767,7 @@ async function fillBuild(b, entries) {
     else {
       if (d.inventory && d.inventory.tierType === 6) b.exoticArmor = known(en.hash, d);
       let i = 0;
-      for (const h of plugs) { const pd = await def(h); const id = (pd.plug || {}).plugCategoryIdentifier || ""; if (/enhancements/.test(id) && !/empty|default|vide/i.test(pd.displayProperties.name) && i < 3) b.mods[slot][i++] = known(h, pd); }
+      for (const h of plugs) { const pd = await sdef(h); const id = (pd.plug || {}).plugCategoryIdentifier || ""; if (pd.displayProperties.name && /enhancements/.test(id) && !/empty|default|vide/i.test(pd.displayProperties.name) && i < 3) b.mods[slot][i++] = known(h, pd); }
     }
   }
 }
@@ -793,9 +794,10 @@ async function loadLoadouts(prof) {
     jobs.push(Promise.all(all.map(async (l, i) => {
       if (!ldFull(l)) return null;
       const [nm, ic, co] = await Promise.all([ldDef("Name", l.nameHash), ldDef("Icon", l.iconHash), ldDef("Color", l.colorHash)]);
-      const b = await loadoutBuild(prof, cid, i, nm.name || `Équipement ${i + 1}`); b.id = "L" + cid + ":" + i; b.activity = "Enregistré en jeu";
+      let b; try { b = await loadoutBuild(prof, cid, i, nm.name || `Équipement ${i + 1}`); } catch (e) { b = blank(CLASSN[prof.characters.data[cid].classType]); b.name = nm.name || `Équipement ${i + 1}`; b.notes = "Lecture incomplète : " + e.message; S.ldErr = e.message; }
+      b.id = "L" + cid + ":" + i; b.activity = "Enregistré en jeu";
       return { i, cid, b, icon: ic.iconImagePath, color: co.colorImagePath };
-    })).then(r => { S.ld[cid] = r.filter(Boolean); renderIngame(); }).catch(() => { S.ld[cid] = []; renderIngame(); }));
+    })).then(r => { S.ld[cid] = r.filter(Boolean); renderIngame(); }).catch(e => { S.ld[cid] = []; S.ldErr = e.message; renderIngame(); }));
   }
   renderIngame(); await Promise.all(jobs);
 }
@@ -808,7 +810,7 @@ function renderIngame() {
   const loading = cids.some(c => S.ld[c] === null);
   const list = cids.flatMap(c => S.ld[c] || []);
   const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
-  el.innerHTML = `<h2>Équipements enregistrés en jeu</h2><p class="hint">${loading ? "Lecture de tes équipements Bungie…" : list.length ? "Les équipements sauvegardés dans le jeu pour ce personnage. Les stats sont celles des 5 pièces d'armure (sans la sous-classe)." : "Aucun équipement enregistré en jeu pour ce personnage."}</p>${list.length ? `<div class="cards">${list.map(x => card(x.b)
+  el.innerHTML = `<h2>Équipements enregistrés en jeu</h2><p class="hint">${loading ? "Lecture de tes équipements Bungie…" : list.length ? "Les équipements sauvegardés dans le jeu pour ce personnage. Les stats sont celles des 5 pièces d'armure (sans la sous-classe)." : S.prof.characterLoadouts ? "Aucun équipement enregistré en jeu pour ce personnage." + (S.ldErr ? " (Erreur : " + esc(S.ldErr) + ")" : "") : "Bungie n'a pas renvoyé tes équipements enregistrés : clique sur « Recharger mes personnages » en haut, ou déconnecte-toi puis reconnecte-toi."}</p>${list.length ? `<div class="cards">${list.map(x => card(x.b)
     .replace(`data-id="${esc(x.b.id)}"`, `data-ldk="${esc(x.b.id)}"`)
     .replace("<header>", `<header><span class="lic" style="background-image:url('${safe(x.color)}')">${x.icon ? `<img alt="" src="${safe(x.icon)}">` : ""}</span>`)
     .replace("</article>", `<footer class="lo-f"><button class="sm pri" data-lde="${x.i}" data-cid="${esc(x.cid)}">Équiper en jeu</button><button class="sm" data-ldc="${esc(x.b.id)}">Copier dans mes builds</button><span class="ldr" data-ldr="${esc(x.cid)}-${x.i}"></span></footer></article>`)).join("")}</div>` : ""}`;
