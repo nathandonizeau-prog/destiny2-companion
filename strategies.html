@@ -106,6 +106,17 @@ footer{max-width:1240px;margin:auto;padding:0 max(4vw,16px) 40px;color:var(--mut
 footer a{color:var(--sup)}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.sig{display:none}.cols{grid-template-columns:minmax(0,1fr);gap:0}#list{max-height:none}}
 @media(prefers-reduced-motion:no-preference){#detail{animation:in .25s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+#rm{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}#rm[hidden]{display:none}body.rm-on{overflow:hidden}
+.rm-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.rm-h div{flex:1;min-width:0}.rm-h small{display:block;color:var(--mute);font-size:14px}.rm-h b{font:700 26px/1.1 "Barlow Condensed",Barlow,sans-serif}
+.rm-x{font-size:22px;min-width:48px;min-height:48px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;cursor:pointer}
+.rm-dots{display:flex;gap:6px;padding:8px 16px}.rm-dots button{flex:1;height:8px;border:0;border-radius:4px;background:var(--line);cursor:pointer;padding:0}.rm-dots button[aria-current=true]{background:var(--acc)}
+.rm-b{flex:1;overflow:auto;padding:4px 16px 16px;font-size:19px;line-height:1.5}.rm-b h4{margin:14px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--sup)}.rm-b h4 small{text-transform:none;letter-spacing:0;color:var(--mute);font-weight:400}
+.rm-boss{color:var(--mute);margin:4px 0}.rm-pick{background:var(--supsoft);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:16px}
+.rm-steps{padding-left:26px;margin:0}.rm-steps li{padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.rm-steps li.done{opacity:.45;text-decoration:line-through}
+.rm-roles{padding-left:20px;margin:0}.rm-roles li{margin:4px 0}.rm-b details{margin-top:12px;font-size:17px}.rm-b summary{cursor:pointer;color:var(--sup);font-weight:600}
+.rm-reset{margin-top:14px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:8px 12px;font:inherit;font-size:15px;cursor:pointer}
+.rm-f{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.rm-f button{flex:1;min-height:56px;font:600 16px Barlow,sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}.rm-f button:last-child{background:var(--acc);border-color:var(--acc);color:#fff}.rm-f button:disabled{opacity:.35;cursor:default}
+.rm-open{margin-top:12px;font:600 15px Barlow,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -762,7 +773,7 @@ function renderWeek(){
 function renderDetail(a){
   const [cl,cc]=CONF[a.conf];
   const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}">${(m=>`<div class="ehead${m.img?"":" noimg"}">${m.img?`<img src="${m.img}" alt="${e.boss}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()">`:""}<div><h3>${e.name}</h3><div class="boss">${e.boss}</div></div></div>${m.map?MAPS[m.map]:m.mapImg?`<figure class="map"><img src="${m.mapImg}" alt="Plan de la zone" loading="lazy"><figcaption>Plan de la zone (Destinypedia).</figcaption></figure>`:""}`)((MEDIA[a.id]||[])[i]||{})}${PICKS[a.id]&&PICKS[a.id].enc[i]?`<p class="pick"><b>Classes conseillées</b> : ${PICKS[a.id].enc[i]}</p>`:""}<div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div>${((MEDIA[a.id]||[])[i]||{}).v?vidCard(MEDIA[a.id][i].v):""}</article>`).join("");
-  $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div>${a.intro?`<p class="note">${a.intro}</p>`:""}${buildLinks(a)}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
+  $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div><button class="rm-open" data-rm="${a.id}">${a.type==="donjon"?"Mode donjon":"Mode raid"} : une rencontre par écran</button>${a.intro?`<p class="note">${a.intro}</p>`:""}${buildLinks(a)}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
 }
 function route(){
   const a=byId(location.hash.slice(1));
@@ -777,8 +788,42 @@ document.addEventListener("click",ev=>{
 $("#q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();renderList()});
 addEventListener("hashchange",route);
 route();
+// ---------- Mode « en plein raid » : une rencontre par écran, gros texte, écran qui reste allumé ----------
+const RM={a:null,i:0,lock:null,ticks:{}};
+async function rmWake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible"&&RM.a&&!RM.lock){RM.lock=await navigator.wakeLock.request("screen");RM.lock.addEventListener("release",()=>{RM.lock=null})}}catch(e){}}
+function rmOpen(id,i=0){const a=byId(id);if(!a)return;RM.a=a;RM.i=Math.max(0,Math.min(i,a.enc.length-1));document.getElementById("rm").hidden=false;document.body.classList.add("rm-on");rmRender();rmWake()}
+function rmClose(){RM.a=null;document.getElementById("rm").hidden=true;document.body.classList.remove("rm-on");if(RM.lock){RM.lock.release().catch(()=>{});RM.lock=null}}
+function rmGo(d){if(!RM.a)return;const n=RM.i+d;if(n<0||n>=RM.a.enc.length)return;RM.i=n;rmRender();document.querySelector("#rm .rm-b").scrollTop=0}
+function rmRender(){
+  const a=RM.a,e=a.enc[RM.i],n=a.enc.length,pk=PICKS[a.id]&&PICKS[a.id].enc[RM.i];
+  const key=a.id+":"+RM.i,tk=RM.ticks[key]=RM.ticks[key]||[];
+  document.getElementById("rm").innerHTML=`<div class="rm-h"><div><small>${a.fr} · ${RM.i+1} / ${n}</small><b>${e.name}</b></div><button class="rm-x" data-rmx aria-label="Quitter le mode raid">✕</button></div>
+  <div class="rm-dots">${a.enc.map((_,k)=>`<button data-rmj="${k}" aria-label="Rencontre ${k+1}" aria-current="${k===RM.i}"></button>`).join("")}</div>
+  <div class="rm-b"><p class="rm-boss">${e.boss}</p>${pk?`<p class="rm-pick"><b>Classes</b> : ${pk}</p>`:""}
+  ${e.roles.length?`<h4>Rôles</h4><ul class="rm-roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}
+  <h4>Étapes <small>(touche une étape quand elle est faite)</small></h4><ol class="rm-steps">${e.steps.map((s,k)=>`<li data-rmt="${k}" class="${tk[k]?"done":""}">${s}</li>`).join("")}</ol>
+  ${e.tips.length?`<details><summary>Conseils</summary><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul></details>`:""}
+  ${tk.some(Boolean)?`<button class="rm-reset" data-rmr>Décocher les étapes (wipe)</button>`:""}</div>
+  <div class="rm-f"><button data-rmp ${RM.i===0?"disabled":""}>‹ ${RM.i>0?a.enc[RM.i-1].name:"Début"}</button><button data-rmn ${RM.i===n-1?"disabled":""}>${RM.i<n-1?a.enc[RM.i+1].name:"Fin"} ›</button></div>`;
+}
+document.addEventListener("click",ev=>{
+  const o=ev.target.closest("[data-rm]");if(o){rmOpen(o.dataset.rm,+(o.dataset.rmi||0));return}
+  if(!RM.a)return;const t=ev.target;
+  if(t.closest("[data-rmx]"))return rmClose();
+  if(t.closest("[data-rmp]"))return rmGo(-1);
+  if(t.closest("[data-rmn]"))return rmGo(1);
+  const j=t.closest("[data-rmj]");if(j){RM.i=+j.dataset.rmj;return rmRender()}
+  if(t.closest("[data-rmr]")){RM.ticks[RM.a.id+":"+RM.i]=[];return rmRender()}
+  const s=t.closest("[data-rmt]");if(s){const tk=RM.ticks[RM.a.id+":"+RM.i];tk[+s.dataset.rmt]=!tk[+s.dataset.rmt];s.classList.toggle("done");const had=!!document.querySelector("[data-rmr]");if(had!==tk.some(Boolean))rmRender()}
+});
+document.addEventListener("keydown",ev=>{if(!RM.a)return;if(ev.key==="Escape")rmClose();else if(ev.key==="ArrowRight")rmGo(1);else if(ev.key==="ArrowLeft")rmGo(-1)});
+document.addEventListener("visibilitychange",rmWake);
+{let x0=null,y0=0;const el=()=>document.getElementById("rm");
+ document.addEventListener("touchstart",e=>{if(!RM.a||!el().contains(e.target))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ document.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))rmGo(dx<0?1:-1)},{passive:true});}
 }
 </script>
 <script src="pwa.js"></script>
+<div id="rm" hidden role="dialog" aria-label="Mode raid"></div>
 </body>
 </html>

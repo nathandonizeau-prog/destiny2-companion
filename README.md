@@ -16,3 +16,9 @@ Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) 
 ## Cette semaine et version mobile
 - `semaine.html` : raids et donjons en vedette, calculés à partir de la rotation hebdo (cycles de 9 semaines pour les raids, 10 pour les donjons, relevés sur kyberscorner.com). Reset le mardi à 18 h (Paris).
 - Le site est installable comme une appli (PWA) : `manifest.webmanifest`, `sw.js` (hors ligne), `pwa.js` (proposition d'installation), icônes dans `icons/`. L'appli installée s'ouvre sur « Cette semaine ».
+
+## Transfert, partage et mode raid
+- Page Builds : « Envoyer mes builds sur un autre appareil » crée un lien de transfert (les builds sont compressés dans l'adresse après `#import=`, rien ne passe par un serveur), un fichier de sauvegarde .json ou un texte. « Partager (lien) » fait la même chose pour un seul build.
+- « Équiper » pose aussi les mods d'armure du build sur l'armure équipée (InsertSocketPlugFree, comme DIM).
+- `semaine.html` lit ta progression (fait cette semaine, clears, exotique du raid/donjon obtenue ou non) avec le jeton Bungie de la page Builds, gardé une heure dans le navigateur.
+- `strategies.html` : bouton « Mode raid » sur chaque fiche, une rencontre par écran, étapes à cocher, écran qui reste allumé.

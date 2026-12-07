@@ -87,6 +87,7 @@ main{padding:14px max(3vw,14px) 60px}
 .srow{display:grid;grid-template-columns:20px 100px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
 .srow input{accent-color:var(--el);padding:0;border:0;background:none;min-height:30px}.srow b{text-align:right;font-variant-numeric:tabular-nums}
 .eq{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.eq .hint{margin:0}#eqr{width:100%}.eql{margin:6px 0 0;padding-left:18px;font-size:13px}.eql li{margin:2px 0}.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
+.xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
 .sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
@@ -122,7 +123,7 @@ dialog::backdrop{background:#000a}
   <section id="ingame"></section>
   <div id="cards"></div>
   <section id="sugg"></section>
-  <div class="foot"><button class="sm ghost" id="exp">Exporter mes builds (copier)</button><button class="sm ghost" id="imp">Importer</button></div>
+  <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button></div>
 </main>
 <aside id="drawer" aria-label="Éditeur de build" aria-hidden="true"></aside>
 <dialog id="pick"><div class="pk-h"><h2 id="pk-t"></h2><button class="ghost x" id="pk-x" aria-label="Fermer">✕</button></div>
@@ -320,8 +321,8 @@ function renderDrawer() {
   const nEx = ["kinetic", "energy", "power"].filter(k => isExW(b.weapons[k])).length;
   dr.innerHTML = `<div class="dr-h">${subImg(b)}<input id="f-name" data-f="name" value="${esc(b.name)}" aria-label="Nom du build"><button class="ghost x" data-close aria-label="Fermer">✕</button></div>
   <div class="dr-a"><select id="f-act" data-f="activity" aria-label="Activité">${ACT.map(a => `<option${a === b.activity ? " selected" : ""}>${a}</option>`).join("")}</select>
-    <button class="sm" id="copy">Copier en texte</button><button class="sm" id="dup">Dupliquer</button><button class="sm ghost" id="del">Supprimer</button></div>
-  <div class="eq"><button class="pri sm" id="eqb">Équiper sur mon ${CLS[b.cls]}</button><span class="hint">Transfère les armes et l'armure, puis règle la sous-classe.</span><div id="eqr"></div></div>
+    <button class="sm" id="copy">Copier en texte</button><button class="sm" id="share">Partager (lien)</button><button class="sm" id="dup">Dupliquer</button><button class="sm ghost" id="del">Supprimer</button></div>
+  <div class="eq"><button class="pri sm" id="eqb">Équiper sur mon ${CLS[b.cls]}</button><span class="hint">Transfère les armes et l'armure, règle la sous-classe, puis pose les mods d'armure.</span><div id="eqr"></div></div>
   <h3>Sous-classe</h3>
   <div class="els">${Object.keys(EL).map(k => `<button data-el="${k}" aria-pressed="${k === b.element}" title="${EL[k][0]}" style="--el:${EL[k][1]}">${subImg({ cls: b.cls, element: k }, "subsm")}<span>${EL[k][0]}</span></button>`).join("")}</div>
   <div class="slots">
@@ -600,6 +601,53 @@ async function setSubclass(prof, b, cid, mt, log) {
     }
   }
 }
+// Mods d'armure : posés sur l'armure équipée après l'équipement (comme DIM, via InsertSocketPlugFree).
+async function applyMods(b, cid, mt, log) {
+  const want = SLOTS.map(([k]) => [k, b.mods[k].filter(Boolean)]).filter(x => x[1].length);
+  if (!want.length) return;
+  log("Pose des mods d'armure…");
+  const m = await bget("/User/GetMembershipsForCurrentUser/", getTok());
+  const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
+  const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=205,305,310`, getTok());
+  const eq = (((prof.characterEquipment || {}).data || {})[cid] || {}).items || [];
+  let ok = 0, bad = 0;
+  for (const [k, names] of want) {
+    const piece = eq.find(it => ARMB[it.bucketHash >>> 0] === k);
+    if (!piece || !piece.itemInstanceId) { log(`Pas de pièce d'armure équipée pour : ${SLOTS.find(s => s[0] === k)[1]}.`, true); bad += names.length; continue; }
+    const iid = piece.itemInstanceId, idef = await def(piece.itemHash);
+    const socks = ((((prof.itemComponents || {}).sockets || {}).data || {})[iid] || {}).sockets || [];
+    const entries = (idef.sockets || {}).socketEntries || [];
+    // Emplacements de mod : prise actuelle dont la catégorie commence par « enhancements. » (casque, bras, général…).
+    const modIdx = [];
+    for (let i = 0; i < socks.length; i++) {
+      const cur = socks[i].plugHash || (entries[i] || {}).singleInitialItemHash; if (!cur) continue;
+      const pc = ((await def(cur)).plug || {}).plugCategoryIdentifier || "";
+      if (/^enhancements\./.test(pc)) modIdx.push(i);
+    }
+    const used = new Set();
+    for (const n of names) {
+      let done = false;
+      // Déjà posé ?
+      for (const i of modIdx) if (!used.has(i) && (socks[i].plugHash >>> 0) === D.h[n]) { used.add(i); done = true; break; }
+      if (done) { ok++; continue; }
+      for (const i of modIdx) {
+        if (used.has(i)) continue;
+        const opts = socketPlugs(prof, cid, iid, entries[i], i);
+        let ph = D.h[n] && opts.includes(D.h[n]) ? D.h[n] : null;
+        if (!ph && !D.h[n]) for (const h of opts) { const pd = await def(h); if (sameName(pd.displayProperties.name, n)) { ph = h; break; } }
+        if (!ph) continue;
+        try {
+          await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: i, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt });
+          used.add(i); done = true; ok++; await sleep(350);
+        } catch (e) { if (e.scope) throw e; log(`${frName(n)} : ${e.message}`, true); done = "err"; }
+        break;
+      }
+      if (!done) { log(`Mod « ${frName(n)} » : aucun emplacement libre ou mod non débloqué sur ${SLOTS.find(s => s[0] === k)[1].toLowerCase()}.`, true); bad++; }
+      else if (done === "err") bad++;
+    }
+  }
+  log(bad ? `${ok} mod(s) posé(s), ${bad} non posé(s).` : `${ok} mod(s) d'armure posé(s).`, !!bad);
+}
 async function equipBuild(b) {
   const box = $("eqr"); const lines = [];
   const log = (t, bad) => { lines.push(`<li class="${bad ? "koc" : ""}">${esc(t)}</li>`); box.innerHTML = `<ul class="eql">${lines.join("")}</ul>`; };
@@ -634,7 +682,8 @@ async function equipBuild(b) {
       log(bad ? `${toEquip.length - bad} objet(s) équipé(s), ${bad} refusé(s) (exotique en double, niveau ou activité en cours).` : `${toEquip.length} objet(s) équipé(s).`, !!bad);
     }
     await setSubclass(prof, b, cid, mt, log);
-    log("Terminé. Les mods d'armure restent à poser en jeu pour l'instant.");
+    try { await applyMods(b, cid, mt, log); } catch (e) { if (e.scope) throw e; log("Mods d'armure : " + (e instanceof TypeError ? "Bungie ne répond pas." : e.message), true); }
+    log("Terminé.");
   } catch (e) {
     if (e.scope) log("Bungie refuse : l'appli n'a pas le droit de déplacer ou d'équiper. Coche « Move or equip Destiny gear » dans ton appli Bungie, puis déconnecte-toi et reconnecte-toi ici.", true);
     else log(e instanceof TypeError ? "Bungie ne répond pas. Réessaie dans un instant." : e.message, true);
@@ -646,7 +695,7 @@ function openBuild(id) { S.cur = id; renderDrawer(); paint(); const n = $("f-nam
 function newBuild() { const b = blank(S.cls); S.builds.push(b); persist(b); openBuild(b.id); refresh(); const n = $("f-name"); if (n) n.select(); }
 $("tabs").addEventListener("click", e => { const c = e.target.closest("[data-c]"); if (!c) return; S.cls = c.dataset.c; S.cur = null; renderAll(); });
 $("cards").addEventListener("click", e => { if (e.target.closest("[data-new]")) return newBuild();
-  const v = e.target.closest("[data-view]"); if (v) { const b = S.builds.find(x => x.id === v.dataset.view); if (b) viewBuild(b, [["Fermer"], ["Modifier", () => openBuild(b.id), true]]); return; } const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
+  const v = e.target.closest("[data-view]"); if (v) { const b = S.builds.find(x => x.id === v.dataset.view); if (b) viewBuild(b, [["Fermer"], ["Partager (lien)", () => shareBuild(b)], ["Modifier", () => openBuild(b.id), true]]); return; } const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
 $("ingame").addEventListener("click", e => {
   const q = e.target.closest("[data-lde]"); if (q) return equipLoadout(q.dataset.cid, +q.dataset.lde, q);
   const c = e.target.closest("[data-ldc]"); if (c) return copyLd(c.dataset.ldc);
@@ -664,6 +713,7 @@ $("drawer").addEventListener("click", e => {
   const b = curB(); if (!b) return; const t = e.target;
   if (t.closest("[data-close]")) { S.cur = null; renderDrawer(); return; }
   if (t.id === "copy") return copyText(asText(b), t);
+  if (t.id === "share") return shareBuild(b, t);
   if (t.id === "optb") return runOpt(b);
   if (t.id === "eqb") return equipBuild(b);
   if (t.id === "opta") return applyOpt(b);
@@ -702,22 +752,95 @@ function ask(title, body, actions) {
   $("dlga").innerHTML = actions.map(([n, , pri], i) => `<button value="${i}" class="${pri ? "pri" : ""}">${n}</button>`).join("");
   const dlg = $("dlg");
   dlg.onclose = () => { const a = actions[+dlg.returnValue]; if (a && a[1]) a[1](); };
-  dlg.returnValue = ""; dlg.showModal();
+  dlg.returnValue = ""; if (!dlg.open) dlg.showModal();
 }
-$("exp").addEventListener("click", e => copyText(JSON.stringify(S.builds.filter(b => !b.example), null, 1), e.target));
-$("imp").addEventListener("click", () => ask("Importer des builds", `<label for="impt">Colle le texte exporté (JSON)</label><textarea id="impt" style="min-height:200px"></textarea><p class="hint" id="imperr"></p>`,
-  [["Annuler"], ["Importer", () => {
-    try {
-      const arr = JSON.parse($("impt").value); if (!Array.isArray(arr)) throw 0;
-      let n = 0;
-      for (const x of arr) { if (!x || !CLS[x.cls] || !EL[x.element]) continue; const b = Object.assign(blank(x.cls), x, { id: uid() }); S.builds.push(b); persist(b); n++; }
-      setStatus(`${n} build(s) importé(s)`); renderAll();
-    } catch (e) { setStatus("Import impossible : le texte n'est pas un export valide"); }
-  }, true]]));
+// ---------- Transfert entre appareils et partage par lien ----------
+// Le lien contient les builds compressés après « #import= » : rien ne passe par un serveur.
+const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+async function pipeBytes(u8, stream) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+const slim = b => { const c = JSON.parse(JSON.stringify(b)); delete c.id; delete c.updated; delete c.example; return c; };
+async function packBuilds(list) {
+  const raw = new TextEncoder().encode(JSON.stringify(list.map(slim)));
+  if (window.CompressionStream) { try { return "z" + b64u(await pipeBytes(raw, new CompressionStream("deflate-raw"))); } catch (e) {} }
+  return "j" + b64u(raw);
+}
+async function unpackBuilds(code) {
+  const kind = code[0], bytes = unb64u(code.slice(1));
+  const raw = kind === "z" ? await pipeBytes(bytes, new DecompressionStream("deflate-raw")) : bytes;
+  const arr = JSON.parse(new TextDecoder().decode(raw));
+  return (Array.isArray(arr) ? arr : [arr]).filter(x => x && CLS[x.cls] && EL[x.element]);
+}
+const shareUrl = code => location.origin + location.pathname + "#import=" + code;
+// Ajoute des builds en sautant ceux qui existent déjà à l'identique.
+function addBuilds(list) {
+  const have = new Set(S.builds.filter(b => !b.example).map(b => JSON.stringify(slim(b))));
+  let n = 0, same = 0;
+  for (const x of list) {
+    const b = Object.assign(blank(x.cls), x, { id: uid() }); const key = JSON.stringify(slim(b));
+    if (have.has(key)) { same++; continue; }
+    have.add(key); S.builds.push(b); persist(b); n++;
+  }
+  if (n) { const first = S.builds[S.builds.length - n]; S.cls = first.cls; S.q = ""; S.fa = ""; $("q").value = ""; $("fa").value = ""; }
+  S.builds = S.builds.filter(b => !b.example || !n);
+  cacheLocal(); renderAll();
+  setStatus(n ? `${n} build(s) ajouté(s)${same ? `, ${same} déjà présent(s)` : ""}` : same ? "Ces builds sont déjà sur cet appareil" : "Aucun build à importer");
+}
+async function sendLink(list, title, btn) {
+  const url = shareUrl(await packBuilds(list));
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  if (!btn) { try { navigator.clipboard.writeText(url).then(() => setStatus("Lien copié : colle-le où tu veux"), () => showText(url)); } catch (e) { showText(url); } return; }
+  copyText(url, btn);
+}
+async function shareBuild(b, btn) { await sendLink([b], "Build Destiny 2 : " + b.name, btn); }
+function openExport() {
+  const mine = S.builds.filter(b => !b.example);
+  if (!mine.length) { ask("Exporter mes builds", `<p>Tu n'as pas encore de build à toi : les exemples ne sont pas exportés.</p>`, [["Fermer"]]); return; }
+  ask("Envoyer mes builds sur un autre appareil", `<p>${mine.length} build(s). Choisis comment les emporter :</p>
+    <div class="xg"><button type="button" class="pri" id="x-link">Copier un lien de transfert</button><span class="hint">Envoie-toi ce lien (message, mail, Discord) et ouvre-le sur ton téléphone ou ton autre PC : les builds s'y ajoutent.</span>
+    <button type="button" id="x-file">Télécharger un fichier de sauvegarde</button><span class="hint">Un fichier .json à garder au chaud, à réimporter avec « Importer ».</span>
+    <button type="button" class="ghost" id="x-text">Copier en texte (JSON)</button></div>`, [["Fermer"]]);
+  $("x-link").onclick = e => sendLink(mine, "Mes builds Destiny 2", e.target);
+  $("x-text").onclick = e => copyText(JSON.stringify(mine.map(slim), null, 1), e.target);
+  $("x-file").onclick = () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(mine.map(slim), null, 1)], { type: "application/json" }));
+    a.download = `builds-destiny2-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+}
+async function parseImport(txt) {
+  txt = (txt || "").trim();
+  const m = txt.match(/#import=([A-Za-z0-9_-]+)/); if (m) return unpackBuilds(m[1]);
+  const arr = JSON.parse(txt);
+  return (Array.isArray(arr) ? arr : [arr]).filter(x => x && CLS[x.cls] && EL[x.element]);
+}
+function openImport() {
+  ask("Importer des builds", `<label for="impt">Colle un lien de transfert ou le texte exporté</label><textarea id="impt" style="min-height:160px"></textarea>
+    <p class="hint">Ou choisis un fichier de sauvegarde : <input type="file" id="impf" accept=".json,application/json"></p>`,
+    [["Annuler"], ["Importer", async () => {
+      try { addBuilds(await parseImport($("impt").value)); } catch (e) { setStatus("Import impossible : ni un lien de transfert, ni un export valide"); }
+    }, true]]);
+  $("impf").onchange = async e => { const f = e.target.files[0]; if (f) $("impt").value = await f.text(); };
+}
+// Ouverture d'un lien de transfert : on montre ce qui arrive avant d'ajouter.
+async function importFromHash() {
+  const m = location.hash.match(/^#import=([A-Za-z0-9_-]+)/); if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  let list;
+  try { list = await unpackBuilds(m[1]); } catch (e) { setStatus("Ce lien de transfert est abîmé (il a peut-être été coupé)."); return; }
+  if (!list.length) { setStatus("Ce lien ne contient aucun build."); return; }
+  ask(list.length > 1 ? `Ajouter ${list.length} builds ?` : `Ajouter « ${list[0].name || "ce build"} » ?`, list.length === 1 ? sheet(Object.assign(blank(list[0].cls), list[0])) :
+    `<ul>${list.map(x => `<li>${esc(x.name || "Build")} <small class="mute">${esc(CLS[x.cls])} · ${esc(EL[x.element][0])}</small></li>`).join("")}</ul>`,
+    [["Annuler"], ["Ajouter à mes builds", () => addBuilds(list), true]]);
+  paint();
+}
+$("exp").addEventListener("click", openExport);
+$("imp").addEventListener("click", openImport);
+addEventListener("hashchange", importFromHash);
 
 // ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
 const BAPI = "https://www.bungie.net/Platform";
-function getTok() { try { const t = JSON.parse(sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
+// Jeton gardé dans localStorage (valable une heure) pour que « Cette semaine » puisse aussi lire ta progression.
+function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
 async function bget(path, tok) {
   const r = await fetch(BAPI + path, { headers: Object.assign({ "X-API-Key": BUNGIE.apiKey }, tok ? { Authorization: "Bearer " + tok.access } : {}) });
   const j = await r.json(); if (j.ErrorCode !== 1) throw new Error(j.Message || "Erreur Bungie"); return j.Response;
@@ -729,8 +852,10 @@ async function oauthReturn() {
   const r = await fetch(BAPI + "/App/OAuth/Token/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "X-API-Key": BUNGIE.apiKey },
     body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: BUNGIE.clientId }) });
   const j = await r.json();
-  if (j.access_token) sessionStorage.setItem("btok", JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }));
+  if (j.access_token) { const v = JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }); try { localStorage.setItem("btok", v); } catch (e) { sessionStorage.setItem("btok", v); } }
   history.replaceState(null, "", location.pathname);
+  const next = sessionStorage.getItem("bnext"); sessionStorage.removeItem("bnext");
+  if (j.access_token && next === "semaine") location.replace("semaine.html");
 }
 const defCache = {};
 async function def(hash) {
@@ -863,7 +988,7 @@ async function loadChars() {
 }
 function bLogin() { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
 $("hbung").addEventListener("click", () => { if (getTok()) loadChars(); else bLogin(); });
-$("bungie").addEventListener("click", e => { if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); S.prof = null; S.ld = null; renderIngame(); $("bungie").innerHTML = ""; renderBungie(); } });
+$("bungie").addEventListener("click", e => { if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); try { localStorage.removeItem("btok"); } catch (x) {} S.prof = null; S.ld = null; renderIngame(); $("bungie").innerHTML = ""; renderBungie(); } });
 
 // ---------- Démarrage ----------
 const loc = readLocal();
@@ -878,6 +1003,9 @@ setStatus(Array.isArray(loc) && loc.length ? "Builds enregistrés sur cet appare
 renderAll(); renderBungie();
 oauthReturn().then(renderBungie).catch(() => {});
 connectStore();
+importFromHash();
+// Connexion demandée depuis « Cette semaine » : index.html?login=semaine
+if (new URLSearchParams(location.search).get("login") === "semaine" && BUNGIE.clientId) { sessionStorage.setItem("bnext", "semaine"); bLogin(); }
 }
 </script>
 <script src="pwa.js"></script>
