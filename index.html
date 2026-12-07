@@ -107,7 +107,7 @@ dialog::backdrop{background:#000a}
 </style>
 </head>
 <body>
-<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a></nav>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a></nav>
 <div class="bar">
   <h1>Builds</h1>
   <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
@@ -839,6 +839,7 @@ addEventListener("hashchange", importFromHash);
 
 // ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
 const BAPI = "https://www.bungie.net/Platform";
+const LOGIN_NEXT = ["semaine", "collections"];
 // Jeton gardé dans localStorage (valable une heure) pour que « Cette semaine » puisse aussi lire ta progression.
 function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
 async function bget(path, tok) {
@@ -855,7 +856,7 @@ async function oauthReturn() {
   if (j.access_token) { const v = JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }); try { localStorage.setItem("btok", v); } catch (e) { sessionStorage.setItem("btok", v); } }
   history.replaceState(null, "", location.pathname);
   const next = sessionStorage.getItem("bnext"); sessionStorage.removeItem("bnext");
-  if (j.access_token && next === "semaine") location.replace("semaine.html");
+  if (j.access_token && LOGIN_NEXT.includes(next)) location.replace(next + ".html");
 }
 const defCache = {};
 async function def(hash) {
@@ -1004,8 +1005,8 @@ renderAll(); renderBungie();
 oauthReturn().then(renderBungie).catch(() => {});
 connectStore();
 importFromHash();
-// Connexion demandée depuis « Cette semaine » : index.html?login=semaine
-if (new URLSearchParams(location.search).get("login") === "semaine" && BUNGIE.clientId) { sessionStorage.setItem("bnext", "semaine"); bLogin(); }
+// Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)
+{ const nx = new URLSearchParams(location.search).get("login"); if (LOGIN_NEXT.includes(nx) && BUNGIE.clientId) { sessionStorage.setItem("bnext", nx); bLogin(); } }
 }
 </script>
 <script src="pwa.js"></script>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Collections · Build_strat</title>
+<meta name="description" content="Ce qu'il te manque dans Destiny 2 : exotiques et armes de raid et de donjon, avec où les obtenir.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Build_strat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tableau de bord de la semaine, sobre et dense, comme le reste de Build_strat.
+   PICTURE: deux grandes tuiles par catégorie, image du boss final en bandeau, actions en bas. */
+:root{color-scheme:dark;--bg:#121318;--panel:#1b1d24;--panel2:#242731;--ink:#e9e7e2;--mute:#9da1ad;--line:#2e323e;--gold:#cea93c;--acc:#f0722d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.site{background:#0b0c10;color:#ece9e3;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:6px max(3vw,14px);padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid #23262f}
+.site .brand{font:700 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin-right:8px}
+.site .brand i{font-style:normal;color:#f0722d}
+.site a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center;font:600 18px/1 "Barlow Condensed",sans-serif;opacity:.72}
+.site a:hover{opacity:1}.site a[aria-current=page]{background:#ffffff1f;opacity:1}
+@media (max-width:480px){.site{gap:4px 6px}.site .brand{width:100%;margin:4px 0 0}.site a{padding:8px 10px;font-size:17px}}
+main{max-width:920px;margin:0 auto;padding:18px max(3vw,14px) 40px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin-bottom:6px}
+.head h1{font-size:34px;line-height:1}
+.head .when{color:var(--mute);font-size:15px}
+.wk{display:flex;gap:6px;margin-left:auto}
+button,.btn{font:inherit;font-size:15px;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:8px 14px;min-height:42px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover,.btn:hover{border-color:#4a5060}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button[disabled]{opacity:.4;cursor:default}
+.reset{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--mute);margin:8px 0 4px}
+.reset b{color:var(--ink);font-weight:600}
+.reset.future{border-color:#4d7dff66}
+h2{font-size:24px;margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+h2 img{width:28px;height:28px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+/* Sur PC : même cartes que sur téléphone, raids et donjons côte à côte en deux colonnes. */
+.cols{display:grid;gap:0 28px;align-items:start}
+@media (min-width:860px){.cols{grid-template-columns:1fr 1fr}}
+.act{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.act .ban{position:relative;aspect-ratio:16/7;max-height:230px;width:100%;background:#0b0c10 center/cover no-repeat}
+.act .ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#000c)}
+.act .ban .t{position:absolute;left:14px;right:14px;bottom:10px;z-index:1}
+.act .ban h3{font-size:28px;line-height:1.05;color:#fff;text-shadow:0 1px 3px #000}
+.act .ban small{color:#ddd;font-size:14px}
+.act .meta{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 0;color:var(--mute);font-size:14px}
+.act .meta b{color:var(--ink);font-weight:600}
+.act .acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 14px;margin-top:auto}
+.mine{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px}
+.mine h3{font-size:18px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--el,#888);border-radius:6px;padding:6px 10px;text-decoration:none;font-size:14px;min-height:40px}
+.chip small{color:var(--mute)}
+.progbox p{margin:0 0 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prog{padding:8px 14px 0;font-size:14px;display:grid;gap:3px}.prog:empty{display:none}.prog small{color:var(--mute)}.prog .ok{color:#7ee2a0}.todo{color:#fdba74}.mute{color:var(--mute)}
+.mine p{margin:0;color:var(--mute);font-size:14px}
+.off{color:var(--mute);font-size:14px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.off a{color:var(--ink)}
+.install{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));background:var(--panel2);border:1px solid #4a5060;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #000a;width:min(560px,calc(100% - 24px));font-size:14px;z-index:5}
+.install span{flex:1}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}.tools button[aria-pressed=true]{background:#ffffff1f;border-color:#6a7080}
+.sum{color:var(--mute);font-size:14px;margin:6px 0}.sum b{color:var(--ink)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:22px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.box h3 small{font:500 14px Barlow,sans-serif;color:var(--mute)}.box h3 .pill{font:600 12px Barlow,sans-serif;background:#f0722d33;color:#ffb27f;border-radius:999px;padding:2px 8px}
+.box .done{color:#7ee2a0;font-size:14px;margin:6px 0 0}.box a.g{font-size:13px;color:var(--mute);margin-left:auto}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.it{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.it img{width:44px;height:44px;border-radius:4px;flex:none;background:#0b0c10}.it b{display:block;font-size:14px;line-height:1.2}.it small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.it.ex{border-color:#cea93c}.it.ex b{color:#f1d67a}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#7ee2a0}
+.load{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html" aria-current="page">Collections</a></nav>
+<main>
+  <div class="head"><div><h1>Collections</h1><div class="when">Ce qu'il te manque, et où l'obtenir</div></div></div>
+  <div id="gate"></div>
+  <div class="tools" id="tools" hidden><button id="f-all" aria-pressed="true">Tout</button><button id="f-week" aria-pressed="false">En vedette cette semaine</button><button id="refresh">Actualiser</button></div>
+  <div class="sum" id="sum"></div>
+  <section id="s-raid" hidden><h2>Armes de raid</h2><div id="raids"></div></section>
+  <section id="s-don" hidden><h2>Armes de donjon</h2><div id="dons"></div></section>
+  <section id="s-exo" hidden><h2>Exotiques manquantes</h2><div id="exos"></div></section>
+</main>
+<div class="install" id="install" hidden><span id="install-t">Installe Build_strat sur ton téléphone pour l'ouvrir comme une appli.</span><button id="install-ok" class="btn pri">Installer</button><button id="install-no" aria-label="Fermer">✕</button></div>
+<script src="d2data.js"></script>
+<script src="collections.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

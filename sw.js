@@ -2,8 +2,8 @@
 // Pages : réseau d'abord (toujours la dernière version), copie en cache si pas de réseau.
 // Fichiers statiques du site : cache d'abord, rafraîchi en arrière-plan.
 // Les appels à bungie.net et aux autres sites ne passent pas par ici.
-const CACHE = "buildstrat-v1";
-const CORE = ["./", "semaine.html", "strategies.html", "manifest.webmanifest", "pwa.js",
+const CACHE = "buildstrat-v2";
+const CORE = ["./", "semaine.html", "strategies.html", "collections.html", "collections.js", "d2data.js", "manifest.webmanifest", "pwa.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
