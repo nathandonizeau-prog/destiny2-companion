@@ -138,6 +138,7 @@ dialog::backdrop{background:#000a}
   <div class="pk-b"><span id="pk-n"></span><button class="ghost" id="pk-clear">Retirer</button><button class="pri" id="pk-done">Terminé</button></div>
 </dialog>
 <dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt" style="margin:0"></h2><div id="dlgb"></div><div class="pk-b" id="dlga"></div></form></dialog>
+<script src="optim.js"></script>
 <script>
 {
 // ---------- Configuration Bungie (à remplir quand l'appli sera hébergée hors de claude.ai) ----------
@@ -434,6 +435,7 @@ const ARMB = { 3448274439: "helmet", 3551918588: "arms", 14239492: "chest", 2088
 const MODN = { weapons: "Weapons", health: "Health", class: "Class", grenade: "Grenade", super: "Super", melee: "Melee" };
 const STATK = STATS.map(s => s[0]);
 let ADEF = {}; try { ADEF = JSON.parse(localStorage.getItem("d2adefs") || "{}"); } catch (e) {}
+let PMOD = {}; try { PMOD = JSON.parse(localStorage.getItem("d2pmods") || "{}"); } catch (e) {}
 const OPT = {};
 const safeIcon = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
 async function armorItems(prog) {
@@ -445,7 +447,13 @@ async function armorItems(prog) {
   for (const [cid, inv] of Object.entries(((prof.characterEquipment || {}).data) || {})) for (const it of inv.items) all.push([it, CLS[CLASSN[prof.characters.data[cid].classType]] + " (équipé)"]);
   // Une pièce d'armure a les six stats d'armure : on écarte le reste sans télécharger sa définition.
   const arm = all.filter(([it]) => it.itemInstanceId && stats[it.itemInstanceId] && stats[it.itemInstanceId].stats && stats[it.itemInstanceId].stats[392767087]);
-  const todo = [...new Set(arm.map(([it]) => it.itemHash >>> 0))].filter(h => !ADEF[h]); let done = 0; const total = todo.length;
+  // Les stats lues (composant 304) comptent les mods déjà posés sur la pièce. On les retire pour repartir
+  // de la pièce nue : sinon l'optimiseur ajoute ses 5 mods par-dessus, et le résultat change selon les mods équipés.
+  const socks = ((prof.itemComponents || {}).sockets || {}).data || {};
+  const plugsOf = it => ((socks[it.itemInstanceId] || {}).sockets || []).filter(x => x.plugHash && x.isEnabled !== false).map(x => x.plugHash >>> 0);
+  const todo = [...new Set(arm.map(([it]) => it.itemHash >>> 0))].filter(h => !ADEF[h]);
+  const ptodo = [...new Set(arm.flatMap(([it]) => plugsOf(it)))].filter(h => !PMOD[h]);
+  let done = 0; const total = todo.length + ptodo.length;
   const work = async () => {
     while (todo.length) {
       const h = todo.pop();
@@ -453,48 +461,35 @@ async function armorItems(prog) {
       catch (e) { if (e instanceof TypeError) throw e; ADEF[h] = { c: -1 }; }
       prog(++done, total);
     }
+    while (ptodo.length) {
+      const h = ptodo.pop(); const m = {};
+      try {
+        const d = await def(h);
+        if (/^enhancements\./.test((d.plug || {}).plugCategoryIdentifier || "")) for (const st of d.investmentStats || []) { const k = STATH[st.statTypeHash >>> 0]; if (k && st.value) m[k] = (m[k] || 0) + st.value; }
+      } catch (e) { if (e instanceof TypeError) throw e; }
+      PMOD[h] = m; prog(++done, total);
+    }
   };
   await Promise.all([1, 2, 3, 4, 5, 6].map(work));
-  try { localStorage.setItem("d2adefs", JSON.stringify(ADEF)); } catch (e) {}
+  try { localStorage.setItem("d2adefs", JSON.stringify(ADEF)); localStorage.setItem("d2pmods", JSON.stringify(PMOD)); } catch (e) {}
   return arm.map(([it, loc]) => {
     const d = ADEF[it.itemHash >>> 0] || {}; const st = stats[it.itemInstanceId].stats; const v = {};
     for (const [h, k] of Object.entries(STATH)) v[k] = (st[h] || {}).value || 0;
+    for (const p of plugsOf(it)) for (const [k, n] of Object.entries(PMOD[p] || {})) v[k] = Math.max(0, v[k] - n);
     return { id: it.itemInstanceId, h: it.itemHash >>> 0, n: d.n || "?", i: d.i, c: d.c, x: d.x, slot: ARMB[d.b], loc, v };
   }).filter(a => a.slot);
 }
 function frName(n) { const h = D.h[n]; const x = h && IC["i:" + h]; return x && x.n ? x.n : n; }
 function optimize(b, items) {
   const T = {}; STATK.forEach(k => T[k] = +b.stats[k] || 0);
-  const mine = items.filter(a => a.c === CLASSN.indexOf(b.cls) || a.c === 3);
   const want = b.exoticArmor; const wantFr = want && frName(want);
   const isWanted = a => a.n === want || a.n === wantFr || D.h[want] === a.h;
-  const isc = a => STATK.reduce((s, k) => s + a.v[k] * (T[k] > 0 ? 1 : 0.15), 0);
-  const slots = Object.values(ARMB); const pool = {};
-  for (const s of slots) {
-    const L = mine.filter(a => a.slot === s);
-    pool[s] = { leg: L.filter(a => !a.x).sort((p, q) => isc(q) - isc(p)).slice(0, 10), ex: L.filter(a => a.x && (!want || isWanted(a))).sort((p, q) => isc(q) - isc(p)).slice(0, want ? 2 : 4) };
-  }
-  if (want && !slots.some(s => pool[s].ex.length)) return { err: `Je ne trouve pas « ${wantFr} » dans ton armure.` };
-  if (slots.some(s => !pool[s].leg.length && !pool[s].ex.length)) return { err: "Il manque une pièce d'armure dans au moins un emplacement." };
-  let best = null;
-  const evalc = combo => {
-    const tot = {}; STATK.forEach(k => tot[k] = 0);
-    for (const a of combo) for (const k of STATK) tot[k] += a.v[k];
-    // 5 mods de stat (+10 chacun, un par pièce) vont aux plus gros manques.
-    const mods = []; const t2 = { ...tot };
-    for (let i = 0; i < 5; i++) { let kk = null, gap = 0; for (const k of STATK) { const g = Math.min(T[k], 200) - t2[k]; if (g > gap) { gap = g; kk = k; } } if (!kk) break; t2[kk] += 10; mods.push(kk); }
-    let miss = 0, sum = 0; for (const k of STATK) { miss += Math.max(0, T[k] - t2[k]); sum += Math.min(t2[k], 200); }
-    const score = -miss * 1000 + sum;
-    if (!best || score > best.score) best = { score, combo: combo.slice(), tot: t2, base: tot, mods, miss };
-  };
-  const rec = (i, combo, exSlot) => {
-    if (i === slots.length) return evalc(combo);
-    const s = slots[i]; const L = s === exSlot ? pool[s].ex : pool[s].leg;
-    for (const a of L) { combo.push(a); rec(i + 1, combo, exSlot); combo.pop(); }
-  };
-  if (!want) rec(0, [], null);
-  for (const s of slots) if (pool[s].ex.length) rec(0, [], s);
-  return best || { err: "Aucune combinaison trouvée." };
+  const mine = items.filter(a => (a.c === CLASSN.indexOf(b.cls) || a.c === 3) && (!a.x || !want || isWanted(a)));
+  const r = ArmorOpt.optimize(T, mine, { keys: STATK, slots: Object.values(ARMB), exotic: want ? "need" : "any" });
+  if (r.err === "noexo") return { err: `Je ne trouve pas « ${wantFr} » dans ton armure.` };
+  if (r.err === "noslot") return { err: "Il manque une pièce d'armure dans au moins un emplacement." };
+  if (r.err) return { err: "Aucune combinaison trouvée." };
+  return r;
 }
 async function runOpt(b) {
   const box = $("optr"); if (!box) return;
