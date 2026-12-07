@@ -22,3 +22,5 @@ Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) 
 - « Équiper » pose aussi les mods d'armure du build sur l'armure équipée (InsertSocketPlugFree, comme DIM).
 - `semaine.html` lit ta progression (fait cette semaine, clears, exotique du raid/donjon obtenue ou non) avec le jeton Bungie de la page Builds, gardé une heure dans le navigateur.
 - `strategies.html` : bouton « Mode raid » sur chaque fiche, une rencontre par écran, étapes à cocher, écran qui reste allumé.
+- `collections.html` (+ `collections.js`) : exotiques et armes de raid/donjon manquantes. Première visite : lecture du fichier DestinyCollectibleDefinition du manifeste (anglais pour reconnaître la source, français pour l'affichage), puis index gardé dans le navigateur. `d2data.js` regroupe les données partagées (raids, donjons, rotation, exotiques, accès Bungie).
+- `strategies.html` : « Mode escouade » pour répartir les rôles de chaque rencontre entre les joueurs, partager la compo par lien (`#squad=`) ou la copier pour Discord ; chacun choisit son nom et voit son rôle dans le mode raid.

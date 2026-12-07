@@ -117,6 +117,14 @@ footer a{color:var(--sup)}
 .rm-reset{margin-top:14px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:8px 12px;font:inherit;font-size:15px;cursor:pointer}
 .rm-f{display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}.rm-f button{flex:1;min-height:56px;font:600 16px Barlow,sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}.rm-f button:last-child{background:var(--acc);border-color:var(--acc);color:#fff}.rm-f button:disabled{opacity:.35;cursor:default}
 .rm-open{margin-top:12px;font:600 15px Barlow,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
+#sq{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column}#sq[hidden]{display:none}
+#sq .rm-b{font-size:16px}.sq-n{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.sq-n input{font:inherit;font-size:16px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px}
+.sq-hint{color:var(--mute);font-size:14px}.sq-hint button,.sq-who button,.sq-c button{font:inherit;font-size:14px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;min-height:36px;cursor:pointer}
+.sq-c button[aria-pressed=true],.sq-who button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sq-e{border-top:1px solid var(--line);padding:6px 0 10px}.sq-e h4{color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important;font-size:17px!important}
+.sq-r{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0}.sq-r>span{min-width:130px;font-weight:600}.sq-r small{color:var(--mute);font-weight:400}.sq-c{display:flex;flex-wrap:wrap;gap:6px}.sq-c b{background:var(--panel2);border-radius:999px;padding:4px 12px;font-weight:500}.sq-c b.me{background:var(--acc);color:#fff}
+.sq-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rm-me{background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;margin:8px 0;font-weight:600}
+.rm-sq{margin-top:12px;margin-left:8px;font:600 15px Barlow,sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -773,7 +781,7 @@ function renderWeek(){
 function renderDetail(a){
   const [cl,cc]=CONF[a.conf];
   const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}">${(m=>`<div class="ehead${m.img?"":" noimg"}">${m.img?`<img src="${m.img}" alt="${e.boss}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()">`:""}<div><h3>${e.name}</h3><div class="boss">${e.boss}</div></div></div>${m.map?MAPS[m.map]:m.mapImg?`<figure class="map"><img src="${m.mapImg}" alt="Plan de la zone" loading="lazy"><figcaption>Plan de la zone (Destinypedia).</figcaption></figure>`:""}`)((MEDIA[a.id]||[])[i]||{})}${PICKS[a.id]&&PICKS[a.id].enc[i]?`<p class="pick"><b>Classes conseillées</b> : ${PICKS[a.id].enc[i]}</p>`:""}<div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div>${((MEDIA[a.id]||[])[i]||{}).v?vidCard(MEDIA[a.id][i].v):""}</article>`).join("");
-  $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div><button class="rm-open" data-rm="${a.id}">${a.type==="donjon"?"Mode donjon":"Mode raid"} : une rencontre par écran</button>${a.intro?`<p class="note">${a.intro}</p>`:""}${buildLinks(a)}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
+  $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div><button class="rm-open" data-rm="${a.id}">${a.type==="donjon"?"Mode donjon":"Mode raid"} : une rencontre par écran</button><button class="rm-sq" data-sq="${a.id}">Mode escouade : qui fait quoi</button>${a.intro?`<p class="note">${a.intro}</p>`:""}${buildLinks(a)}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
 }
 function route(){
   const a=byId(location.hash.slice(1));
@@ -792,14 +800,14 @@ route();
 const RM={a:null,i:0,lock:null,ticks:{}};
 async function rmWake(){try{if("wakeLock" in navigator&&document.visibilityState==="visible"&&RM.a&&!RM.lock){RM.lock=await navigator.wakeLock.request("screen");RM.lock.addEventListener("release",()=>{RM.lock=null})}}catch(e){}}
 function rmOpen(id,i=0){const a=byId(id);if(!a)return;RM.a=a;RM.i=Math.max(0,Math.min(i,a.enc.length-1));document.getElementById("rm").hidden=false;document.body.classList.add("rm-on");rmRender();rmWake()}
-function rmClose(){RM.a=null;document.getElementById("rm").hidden=true;document.body.classList.remove("rm-on");if(RM.lock){RM.lock.release().catch(()=>{});RM.lock=null}}
+function rmClose(){RM.a=null;RM.who=null;document.getElementById("rm").hidden=true;document.body.classList.remove("rm-on");if(RM.lock){RM.lock.release().catch(()=>{});RM.lock=null}}
 function rmGo(d){if(!RM.a)return;const n=RM.i+d;if(n<0||n>=RM.a.enc.length)return;RM.i=n;rmRender();document.querySelector("#rm .rm-b").scrollTop=0}
 function rmRender(){
   const a=RM.a,e=a.enc[RM.i],n=a.enc.length,pk=PICKS[a.id]&&PICKS[a.id].enc[RM.i];
   const key=a.id+":"+RM.i,tk=RM.ticks[key]=RM.ticks[key]||[];
   document.getElementById("rm").innerHTML=`<div class="rm-h"><div><small>${a.fr} · ${RM.i+1} / ${n}</small><b>${e.name}</b></div><button class="rm-x" data-rmx aria-label="Quitter le mode raid">✕</button></div>
   <div class="rm-dots">${a.enc.map((_,k)=>`<button data-rmj="${k}" aria-label="Rencontre ${k+1}" aria-current="${k===RM.i}"></button>`).join("")}</div>
-  <div class="rm-b"><p class="rm-boss">${e.boss}</p>${pk?`<p class="rm-pick"><b>Classes</b> : ${pk}</p>`:""}
+  <div class="rm-b"><p class="rm-boss">${e.boss}</p>${RM.who&&RM.who(RM.i)?`<p class="rm-me">Ton rôle : ${RM.who(RM.i)}</p>`:""}${pk?`<p class="rm-pick"><b>Classes</b> : ${pk}</p>`:""}
   ${e.roles.length?`<h4>Rôles</h4><ul class="rm-roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}
   <h4>Étapes <small>(touche une étape quand elle est faite)</small></h4><ol class="rm-steps">${e.steps.map((s,k)=>`<li data-rmt="${k}" class="${tk[k]?"done":""}">${s}</li>`).join("")}</ol>
   ${e.tips.length?`<details><summary>Conseils</summary><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul></details>`:""}
@@ -807,7 +815,7 @@ function rmRender(){
   <div class="rm-f"><button data-rmp ${RM.i===0?"disabled":""}>‹ ${RM.i>0?a.enc[RM.i-1].name:"Début"}</button><button data-rmn ${RM.i===n-1?"disabled":""}>${RM.i<n-1?a.enc[RM.i+1].name:"Fin"} ›</button></div>`;
 }
 document.addEventListener("click",ev=>{
-  const o=ev.target.closest("[data-rm]");if(o){rmOpen(o.dataset.rm,+(o.dataset.rmi||0));return}
+  const o=ev.target.closest("[data-rm]");if(o){RM.who=null;rmOpen(o.dataset.rm,+(o.dataset.rmi||0));return}
   if(!RM.a)return;const t=ev.target;
   if(t.closest("[data-rmx]"))return rmClose();
   if(t.closest("[data-rmp]"))return rmGo(-1);
@@ -821,9 +829,78 @@ document.addEventListener("visibilitychange",rmWake);
 {let x0=null,y0=0;const el=()=>document.getElementById("rm");
  document.addEventListener("touchstart",e=>{if(!RM.a||!el().contains(e.target))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  document.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))rmGo(dx<0?1:-1)},{passive:true});}
+// ---------- Mode escouade : qui fait quoi à chaque rencontre, partagé par un lien ou en texte pour Discord ----------
+const SQ={a:null,p:[],r:{},me:-1,view:false};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sqB64=u8=>{let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const sqUnB64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const sqPipe=async(u8,st)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(st)).arrayBuffer());
+async function sqPack(o){const raw=new TextEncoder().encode(JSON.stringify(o));if(window.CompressionStream){try{return "z"+sqB64(await sqPipe(raw,new CompressionStream("deflate-raw")))}catch(e){}}return "j"+sqB64(raw)}
+async function sqUnpack(c){const b=sqUnB64(c.slice(1));return JSON.parse(new TextDecoder().decode(c[0]==="z"?await sqPipe(b,new DecompressionStream("deflate-raw")):b))}
+const strip=s=>String(s).replace(/<[^>]+>/g,"");
+// Rôles d'une rencontre : « <b>Coureurs (2)</b> : … » donne Coureurs, 2 joueurs.
+function sqRoles(e,size){
+  const l=e.roles.map(s=>{const m=s.match(/<b>(.*?)<\/b>/);const lab=strip(m?m[1]:s.split(" : ")[0]);const n=(lab.match(/\((\d+)\)/)||[])[1];return {l:lab.replace(/\s*\(\d+\)\s*/,"").trim(),n:n?+n:0}});
+  return l.length?l:[{l:"Toute l'équipe",n:size}];
+}
+function sqLoadNames(n){let s=[];try{s=JSON.parse(localStorage.getItem("d2squad")||"[]")}catch(e){}return [...Array(n)].map((_,i)=>s[i]||"")}
+function sqOpen(id){const a=byId(id);if(!a)return;SQ.a=a;SQ.view=false;SQ.me=-1;SQ.p=sqLoadNames(a.size);SQ.r={};sqShow()}
+function sqShow(){const el=document.getElementById("sq");el.hidden=false;document.body.classList.add("rm-on");sqRender()}
+function sqClose(){document.getElementById("sq").hidden=true;document.body.classList.remove("rm-on")}
+const sqName=i=>SQ.p[i]||`Joueur ${i+1}`;
+function sqAuto(){
+  SQ.r={};SQ.a.enc.forEach((e,k)=>{const R=sqRoles(e,SQ.a.size);let i=0;SQ.r[k]=R.map(r=>{const out=[];const n=r.n||Math.ceil((SQ.a.size-i)/1);for(let j=0;j<n&&i<SQ.a.size;j++)out.push(i++);return out})});
+}
+function sqText(){
+  const L=[`**${SQ.a.fr} : compo**`];
+  SQ.a.enc.forEach((e,k)=>{const R=sqRoles(e,SQ.a.size),A=SQ.r[k]||[];L.push(`__${k+1}. ${strip(e.name)}__`);R.forEach((r,j)=>{const w=(A[j]||[]).map(sqName);if(w.length)L.push(`• ${r.l} : ${w.join(", ")}`)})});
+  return L.join("\n");
+}
+function sqMine(k){if(SQ.me<0)return "";const R=sqRoles(SQ.a.enc[k],SQ.a.size),A=SQ.r[k]||[];return R.filter((r,j)=>(A[j]||[]).includes(SQ.me)).map(r=>r.l).join(", ")}
+function sqRender(){
+  const a=SQ.a,el=document.getElementById("sq");
+  const encs=a.enc.map((e,k)=>{const R=sqRoles(e,a.size),A=SQ.r[k]=SQ.r[k]||R.map(()=>[]);
+    return `<section class="sq-e"><h4>${k+1}. ${e.name}</h4>${R.map((r,j)=>`<div class="sq-r"><span>${esc(r.l)}${r.n?` <small>(${r.n})</small>`:""}</span><div class="sq-c">${SQ.view?(A[j]||[]).map(i=>`<b class="${i===SQ.me?"me":""}">${esc(sqName(i))}</b>`).join("")||'<small class="mute">personne</small>':SQ.p.map((_,i)=>`<button data-sqt="${k},${j},${i}" aria-pressed="${(A[j]||[]).includes(i)}">${esc(sqName(i))}</button>`).join("")}</div></div>`).join("")}</section>`}).join("");
+  el.innerHTML=`<div class="rm-h"><div><small>${SQ.view?"Compo partagée":"Mode escouade"}</small><b>${a.fr}</b></div><button class="rm-x" data-sqx aria-label="Fermer">✕</button></div>
+  <div class="rm-b">${SQ.view?`<p class="sq-who">Qui es-tu ? ${SQ.p.map((_,i)=>`<button data-sqme="${i}" aria-pressed="${i===SQ.me}">${esc(sqName(i))}</button>`).join("")}</p>`:
+   `<h4>L'escouade</h4><div class="sq-n">${SQ.p.map((n,i)=>`<input data-sqn="${i}" value="${esc(n)}" placeholder="Joueur ${i+1}" aria-label="Joueur ${i+1}">`).join("")}</div>
+   <p class="sq-hint">Touche les noms pour répartir les rôles, ou <button data-sqauto>répartir automatiquement</button></p>`}${encs}</div>
+  <div class="rm-f">${SQ.view?`<button data-sqedit>Modifier la compo</button><button data-sqrm>Ouvrir en mode raid ›</button>`:`<button data-sqcopy>Copier pour Discord</button><button data-sqlink>Partager le lien ›</button>`}</div>`;
+}
+async function sqShare(btn){
+  const url=location.origin+location.pathname+"#squad="+await sqPack({a:SQ.a.id,p:SQ.p,r:SQ.r});
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({title:"Compo "+SQ.a.fr,text:sqText(),url});return}catch(e){if(e&&e.name==="AbortError")return}}
+  sqCopy(url,btn,"Lien copié");
+}
+function sqCopy(txt,btn,ok){const o=btn.textContent;navigator.clipboard.writeText(txt).then(()=>{btn.textContent=ok;setTimeout(()=>btn.textContent=o,1500)},()=>prompt("Copie ce texte :",txt))}
+async function sqFromHash(){
+  const m=location.hash.match(/^#squad=([A-Za-z0-9_-]+)/);if(!m)return false;
+  try{const o=await sqUnpack(m[1]);const a=byId(o.a);if(!a)throw 0;history.replaceState(null,"",location.pathname+location.search+"#"+a.id);route();
+    SQ.a=a;SQ.p=[...Array(a.size)].map((_,i)=>(o.p||[])[i]||"");SQ.r=o.r||{};SQ.view=true;SQ.me=-1;try{const me=localStorage.getItem("d2me");const i=SQ.p.findIndex(n=>n&&n===me);if(i>=0)SQ.me=i}catch(e){}sqShow()}
+  catch(e){history.replaceState(null,"",location.pathname+location.search);route()}
+  return true;
+}
+document.addEventListener("click",ev=>{
+  const o=ev.target.closest("[data-sq]");if(o){sqOpen(o.dataset.sq);return}
+  if(!SQ.a||document.getElementById("sq").hidden)return;const t=ev.target;
+  if(t.closest("[data-sqx]"))return sqClose();
+  if(t.closest("[data-sqauto]")){sqAuto();return sqRender()}
+  const g=t.closest("[data-sqt]");if(g){const [k,j,i]=g.dataset.sqt.split(",").map(Number);const l=SQ.r[k][j];const p=l.indexOf(i);if(p>=0)l.splice(p,1);else l.push(i);g.setAttribute("aria-pressed",p<0);return}
+  const me=t.closest("[data-sqme]");if(me){SQ.me=+me.dataset.sqme;try{localStorage.setItem("d2me",SQ.p[SQ.me])}catch(e){}return sqRender()}
+  if(t.closest("[data-sqedit]")){SQ.view=false;return sqRender()}
+  if(t.closest("[data-sqrm]")){sqClose();RM.who=SQ.me>=0?k=>sqMine(k):null;rmOpen(SQ.a.id);return}
+  const c=t.closest("[data-sqcopy]");if(c)return sqCopy(sqText(),c,"Copié");
+  const s=t.closest("[data-sqlink]");if(s)return sqShare(s);
+});
+document.addEventListener("input",ev=>{const n=ev.target.closest("[data-sqn]");if(!n)return;SQ.p[+n.dataset.sqn]=n.value.trim();try{localStorage.setItem("d2squad",JSON.stringify(SQ.p))}catch(e){}
+  document.querySelectorAll(`[data-sqt$=",${n.dataset.sqn}"]`).forEach(b=>b.textContent=sqName(+n.dataset.sqn))});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&SQ.a&&!document.getElementById("sq").hidden)sqClose()});
+addEventListener("hashchange",sqFromHash);
+sqFromHash();
 }
 </script>
 <script src="pwa.js"></script>
 <div id="rm" hidden role="dialog" aria-label="Mode raid"></div>
+<div id="sq" hidden role="dialog" aria-label="Mode escouade"></div>
 </body>
 </html>
