@@ -90,6 +90,7 @@ main{padding:14px max(3vw,14px) 60px}
 .vsec{margin:10px 0}.vsec h2{font-size:24px;margin:28px 0 2px}#vault{margin-top:12px}#vault .box{background:var(--panel,#1b1d24);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}#vault .box h3{margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}#vault .box h3 small,#vault .vg small,#vault .it small{color:var(--mute);font-weight:400}
 #vault .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}#vault .it{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}#vault .it img{width:44px;height:44px;border-radius:4px;flex:none}#vault .it b{display:block;font-size:14px;line-height:1.2}#vault .it small{display:block;font-size:12px;line-height:1.3}
 #vault .vg{margin:12px 0 0;font-weight:600}#vault .vlock{margin-top:4px;min-height:30px;padding:2px 8px;font-size:12px}#vault .vgrp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}#vault .vgrp select{min-height:36px}#vault .vgrp .eql{width:100%}#vault .sum,#vault .load,#vault .hint2{color:var(--mute);font-size:13px}#vault .done{color:#7ee2a0;font-size:14px}#vault .todo{color:#fdba74}
+.artc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chipa{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px}.chipa .ic,.arta .ic{width:24px;height:24px;border-radius:4px}.arta{margin-top:6px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.arta small{color:var(--mute)}.artp{display:grid;gap:4px;max-height:50vh;overflow:auto}.artp label{display:flex;gap:8px;align-items:center}.artp .ic{width:28px;height:28px}
 .xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
 .sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
@@ -159,7 +160,7 @@ function blank(cls) {
   return { id: uid(), cls, name: "Nouveau build", activity: "Raid", element: "solar", super: "", grenade: "", melee: "", classAbility: "", movement: "",
     aspects: ["", ""], fragments: [], exoticArmor: "", weapons: { kinetic: "", energy: "", power: "" },
     stats: { weapons: 0, health: 0, class: 0, grenade: 0, super: 0, melee: 0 },
-    mods: { helmet: ["","",""], arms: ["","",""], chest: ["","",""], legs: ["","",""], class: ["","",""] }, sets: ["", ""], notes: "", updated: Date.now() };
+    mods: { helmet: ["","",""], arms: ["","",""], chest: ["","",""], legs: ["","",""], class: ["","",""] }, sets: ["", ""], artifact: [], notes: "", updated: Date.now() };
 }
 function examples() {
   const h = Object.assign(blank("hunter"), { name: "Exemple : Pistolero Celestial", activity: "Raid", element: "solar", super: "Golden Gun Marksman", grenade: "Tripmine Grenade", melee: "Knife Trick", classAbility: "Marksman's Dodge", movement: "Triple Jump",
@@ -307,6 +308,7 @@ function sheet(b, statNote) {
     ${sec("Armes", [["kinetic", "Cinétique"], ["energy", "Énergétique"], ["power", "Puissante"]].map(([k, n]) => it(b.weapons[k], n)).join(""))}
     ${sec("Armure exotique", it(b.exoticArmor))}
     ${sec("Mods", mods)}
+    ${(b.artifact || []).length ? `<section><h4>Artefact <small style="text-transform:none;letter-spacing:0">(à activer en jeu)</small></h4><div class="shl">${artList(b)}</div></section>` : ""}
     <section><h4>Stats${statNote ? ` <small style="text-transform:none;letter-spacing:0">(${esc(statNote)})</small>` : ""}</h4><div class="shst">${STATS.map(([k, n]) => `<span title="${n}"><img alt="" class="si" data-stat="${k}">${n}<b>${b.stats[k] || 0}</b></span>`).join("")}</div></section>
     ${b.notes ? `<section><h4>Notes</h4><p style="margin:0;white-space:pre-wrap">${esc(b.notes)}</p></section>` : ""}
   </div>`;
@@ -347,6 +349,9 @@ function renderDrawer() {
   <h3>Mods</h3>
   <div class="mods">${SLOTS.map(([k, n]) => `<div class="mrow"><span>${n}</span>${[0, 1, 2].map(i => `<button class="fbtn" data-p="mod" data-k="${k}" data-i="${i}" title="${esc(b.mods[k][i] || "Choisir un mod")}">${tile(b.mods[k][i])}</button>`).join("")}</div>`).join("")}
     <div class="mrow"><span>Bonus de set</span>${[0, 1].map(i => `<button class="fbtn" data-p="set" data-i="${i}" title="${esc(b.sets[i] || "Choisir un set")}">${tile(b.sets[i])}</button>`).join("")}</div></div>
+  <h3>Artefact <span class="mute">${(b.artifact || []).length} / 12</span></h3>
+  <div class="artc">${(b.artifact || []).map(n => `<span class="chipa">${artIcon(n)}${esc(n)}</span>`).join("") || `<span class="none">Aucun perk d'artefact</span>`}<button class="sm" id="artb">Choisir</button></div>
+  <p class="hint">Les perks d'artefact s'activent en jeu : Bungie ne permet pas de le faire depuis un site.</p>
   <h3>Notes</h3><textarea id="f-notes" data-f="notes" aria-label="Notes" placeholder="Rotation, rôle dans l'équipe, variantes">${esc(b.notes)}</textarea>`;
 }
 function renderBungie() {
@@ -371,7 +376,7 @@ const SUGG = [
  { cls: "hunter", name: "Prismatique DPS (Pistolet d'or)", activity: "Raid", element: "prismatic", super: "Golden Gun Marksman", grenade: "", melee: "Combination Blow", classAbility: "Gambler's Dodge", movement: "Triple Jump", aspects: ["Stylish Executioner", "Winter's Shroud"], fragments: ["Facet of Bravery", "Facet of Courage", "Facet of Dawn", "Facet of Protection", "Facet of Purpose"], exoticArmor: "Celestial Nighthawk", weapons: { kinetic: "Still Hunt", energy: "", power: "" }, stats: PRI(["super", "weapons", "class", "grenade", "health", "melee"]), notes: "Pistolet d'or et tirs de sniper sur le boss, entre deux boucles corps à corps / esquive qui donnent Radiance et invisibilité. Exotique supposé (non affiché sur la source).", src: "https://mobalytics.gg/destiny-2/builds/hunter/prismatic/divide-hunter-prismatic-dps", by: "Divide" },
  { cls: "hunter", name: "Prismatique corps à corps", activity: "Nuit noire / Grandmaître", element: "prismatic", super: "Silkstrike", grenade: "", melee: "Combination Blow", classAbility: "Gambler's Dodge", movement: "Triple Jump", aspects: ["Stylish Executioner", "Winter's Shroud"], fragments: ["Facet of Purpose", "Facet of Courage", "Facet of Devotion", "Facet of Protection"], exoticArmor: "Liar's Handshake", weapons: { kinetic: "Third Iteration", energy: "", power: "" }, stats: PRI(["melee", "class", "grenade", "super", "weapons", "health"]), notes: "Esquives et coups de poing pour ralentir et tuer, avec un contre-coup qui soigne. Solide en contenu de maître et contre les champions.", src: "https://mobalytics.gg/destiny-2/builds/hunter/prismatic/divide-hunter-prismatic-op-melee", by: "Divide" },
  { cls: "hunter", name: "Assassin prismatique", activity: "Contenu solo", element: "prismatic", super: "Silkstrike", grenade: "", melee: "Combination Blow", classAbility: "Gambler's Dodge", movement: "Triple Jump", aspects: ["Ascension", "Threaded Specter"], fragments: ["Facet of Awakening", "Facet of Courage", "Facet of Dawn", "Facet of Hope", "Facet of Purpose"], exoticArmor: "Relativism", weapons: { kinetic: "", energy: "Bastion", power: "" }, stats: PRI(["melee", "grenade", "super", "weapons", "class", "health"]), notes: "Objet de classe Relativism (Esprit de l'assassin + Esprit du menteur) : boucle esquive, corps à corps et invisibilité au contact.", src: "https://mobalytics.gg/destiny-2/builds/hunter/prismatic/profane-unstoppable-prismatic-assassin", by: "Profane" },
- { cls: "hunter", name: "Orpheus Rig + Hierarchy of Needs (Persys en 2 phases)", activity: "Donjon", element: "void", super: "Shadowshot Deadfall", grenade: "Vortex Grenade", melee: "Snare Bomb", classAbility: "Gambler's Dodge", movement: "Triple Jump", aspects: ["Stylish Executioner", "Trapper's Ambush"], fragments: ["Echo of Persistence", "Echo of Starvation", "Echo of Harvest", "Echo of Reprisal"], exoticArmor: "Orpheus Rig", weapons: { kinetic: "Supremacy", energy: "Hierarchy of Needs", power: "Apex Predator" }, stats: PRI(["super", "weapons", "class", "grenade", "health", "melee"]), mods: { helmet: ["Super", "Solar Targeting", "Hands on"], arms: ["Class", "Solar Loader", "Bolstering Detonation"], chest: ["Health", "Unflinching Solar Aim", "Concussive Dampener"], legs: ["Weapons", "Solar Weapon Surge", "Recuperation"], class: ["Super", "Time Dilation", "Outreach"] }, notes: "Vu dans une vidéo Instagram (Persys, Flèche de la vigie, en solo et en 2 phases) : Orpheus Rig pour récupérer le super grâce aux ennemis attachés par l'Ancre du Néant, et l'arc Hierarchy of Needs pour les dégâts sur le boss. La vidéo cite aussi le mod « Argent Quiver » (non vérifié). Seuls l'exotique, l'arc et la sous-classe Néant sont visibles : aspects, fragments, capacités, mods et armes d'accompagnement (Supremacy, Apex Predator, toutes deux du raid Dernier Vœu, remplaçables par ton meilleur sniper cinétique et ton meilleur lance-roquettes légendaire) sont des suggestions. Mods orientés arc Solaire et récupération du super.", src: "", by: "xerod2_", site: "Instagram" },
+ { cls: "hunter", name: "Orpheus Rig + Hierarchy of Needs (Persys en 2 phases)", activity: "Donjon", element: "void", super: "Shadowshot Deadfall", grenade: "Vortex Grenade", melee: "Snare Bomb", classAbility: "Gambler's Dodge", movement: "Triple Jump", aspects: ["Stylish Executioner", "Trapper's Ambush"], fragments: ["Echo of Persistence", "Echo of Starvation", "Echo of Harvest", "Echo of Reprisal"], exoticArmor: "Orpheus Rig", weapons: { kinetic: "Supremacy", energy: "Hierarchy of Needs", power: "Apex Predator" }, stats: PRI(["super", "weapons", "class", "grenade", "health", "melee"]), mods: { helmet: ["Super", "Solar Targeting", "Hands on"], arms: ["Class", "Solar Loader", "Bolstering Detonation"], chest: ["Health", "Unflinching Solar Aim", "Concussive Dampener"], legs: ["Weapons", "Solar Weapon Surge", "Recuperation"], class: ["Super", "Time Dilation", "Outreach"] }, artifact: ["Argent Quiver"], notes: "Vu dans une vidéo Instagram (Persys, Flèche de la vigie, en solo et en 2 phases) : Orpheus Rig pour récupérer le super grâce aux ennemis attachés par l'Ancre du Néant, et l'arc Hierarchy of Needs pour les dégâts sur le boss. La vidéo cite aussi le mod « Argent Quiver » (non vérifié). Seuls l'exotique, l'arc et la sous-classe Néant sont visibles : aspects, fragments, capacités, mods et armes d'accompagnement (Supremacy, Apex Predator, toutes deux du raid Dernier Vœu, remplaçables par ton meilleur sniper cinétique et ton meilleur lance-roquettes légendaire) sont des suggestions. Mods orientés arc Solaire et récupération du super.", src: "", by: "xerod2_", site: "Instagram" },
  { cls: "warlock", name: "Stormdancer (Tempête)", activity: "Raid", element: "arc", super: "Stormtrance", grenade: "Pulse Grenade", melee: "Ball Lightning", classAbility: "Healing Rift", movement: "Burst Glide", aspects: ["Arc Soul", "Ionic Sentry"], fragments: ["Spark of Shock", "Spark of Resistance", "Spark of Frequency", "Spark of Magnitude"], exoticArmor: "Stormdancer's Brace", weapons: { kinetic: "", energy: "", power: "Praxic Blade" }, stats: PRI(["super", "grenade", "class", "weapons", "health", "melee"]), notes: "L'Électrochoc d'Âme d'arc et de la Sentinelle ionique recharge le super très vite, puis Transe de tempête pour les dégâts de zone et sur boss.", src: "https://mobalytics.gg/destiny-2/builds/warlock/arc/llama-op-stormdancer", by: "LlamaD2" },
  { cls: "warlock", name: "Lame aveuglante (soutien Arc)", activity: "Raid", element: "arc", super: "Stormtrance", grenade: "Flashbang Grenade", melee: "Chain Lightning", classAbility: "Healing Rift", movement: "Burst Glide", aspects: ["Arc Soul", "Ionic Sentry"], fragments: ["Spark of Frequency", "Spark of Resistance", "Spark of Shock", "Spark of Discharge"], exoticArmor: "Vesper of Radius", weapons: { kinetic: "", energy: "", power: "Praxic Blade" }, stats: PRI(["grenade", "class", "super", "weapons", "health", "melee"]), notes: "Les failles lâchent des ondes d'Arc qui aveuglent : contrôle de foule et survie pour toute l'équipe.", src: "https://mobalytics.gg/destiny-2/builds/warlock/arc/plunder-blinding-blade", by: "Plunder" },
  { cls: "warlock", name: "Winter's Surge (prismatique)", activity: "Contenu solo", element: "prismatic", super: "Song of Flame", grenade: "Coldsnap Grenade", melee: "Arcane Needle", classAbility: "Phoenix Dive", movement: "Burst Glide", aspects: ["Feed the Void", "Lightning Surge"], fragments: ["Facet of Protection", "Facet of Purpose", "Facet of Courage", "Facet of Dominance", "Facet of Bravery"], exoticArmor: "Winter's Guile", weapons: { kinetic: "", energy: "", power: "" }, stats: PRI(["melee", "super", "grenade", "class", "weapons", "health"]), notes: "Corps à corps et achèvements augmentent les dégâts de mêlée : facile à jouer, bon nettoyage et bons dégâts. Exotique supposé d'après son effet.", src: "https://mobalytics.gg/destiny-2/builds/warlock/prismatic/rest-winter-surge", by: "RestAssured" },
@@ -519,6 +524,44 @@ function applyOpt(b) {
   const box = $("optr"); if (box) box.innerHTML = `<p class="hint">Exotique et mods de stat appliqués au build. Les pièces proposées restent à équiper en jeu (ou via DIM).</p>`;
 }
 
+// ---------- Artefact saisonnier : lu sur le compte (lecture seule, Bungie n'expose pas son activation) ----------
+const normA = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+S.art = null; // { perks: [{h, n, en, i}], active: {cid: Set(normA(nom))} }
+async function loadArtifact(dm) {
+  const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=104,202`, getTok());
+  const sa = ((prof.profileProgression || {}).data || {}).seasonalArtifact; if (!sa) return;
+  const cp = ((prof.characterProgressions || {}).data) || {};
+  const hashes = new Set(); const actH = {};
+  for (const [cid, c] of Object.entries(cp)) { actH[cid] = new Set(); for (const tr of ((c.seasonalArtifact || {}).tiers || [])) for (const it of tr.items || []) { hashes.add(it.itemHash >>> 0); if (it.isActive) actH[cid].add(it.itemHash >>> 0); } }
+  for (const tr of (sa.tiers || [])) for (const it of tr.items || []) hashes.add(it.itemHash >>> 0);
+  const perks = [];
+  await Promise.all([...hashes].map(async h => { try { const d = await def(h); const en = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=en`).catch(() => null);
+    perks.push({ h, n: d.displayProperties.name, en: en ? en.displayProperties.name : "", i: d.displayProperties.icon }); } catch (e) {} }));
+  perks.sort((a, b) => a.n.localeCompare(b.n));
+  const byH = Object.fromEntries(perks.map(p => [p.h, p]));
+  S.art = { perks, active: {} };
+  for (const [cid, set] of Object.entries(actH)) { S.art.active[cid] = new Set(); for (const h of set) if (byH[h]) { S.art.active[cid].add(normA(byH[h].n)); S.art.active[cid].add(normA(byH[h].en)); } }
+  for (const el of document.querySelectorAll("[data-arta]")) {
+    const act = perks.filter(p => (actH[el.dataset.arta] || new Set()).has(p.h));
+    el.innerHTML = act.length ? `<small>Artefact actif :</small> ${act.map(p => `<img class="ic" alt="${esc(p.n)}" title="${esc(p.n)}" src="${safeIcon(p.i)}">`).join("")}` : `<small>Aucun perk d'artefact actif</small>`;
+  }
+  renderDrawer(); paint();
+}
+const artFind = n => S.art && S.art.perks.find(p => normA(p.n) === normA(n) || normA(p.en) === normA(n));
+const artIcon = n => { const p = artFind(n); return p && p.i ? `<img class="ic" alt="" src="${safeIcon(p.i)}">` : ""; };
+function artActive(cid) { return (S.art && S.art.active[cid]) || new Set(); }
+// Perks du build, avec ✓ s'ils sont déjà actifs sur ton dernier perso de cette classe.
+function artList(b) {
+  const ch = S.prof ? Object.values(S.prof.characters.data).filter(c => CLASSN[c.classType] === b.cls).sort((p, q) => new Date(q.dateLastPlayed) - new Date(p.dateLastPlayed))[0] : null;
+  const act = ch ? artActive(ch.characterId) : new Set();
+  return b.artifact.map(n => `<div class="shi">${artIcon(n) || `<span class="t sm"><i>${esc(abbr(n))}</i></span>`}<div>${esc(n)}${act.has(normA(n)) ? `<small class="okc">✓ déjà actif</small>` : ""}</div></div>`).join("");
+}
+function pickArtifact(b) {
+  if (!S.art || !S.art.perks.length) { ask("Perks d'artefact", `<p>Connecte-toi avec Bungie (bouton en haut) pour choisir parmi les perks de ton artefact.</p>`, [["Fermer"]]); return; }
+  const cur = new Set((b.artifact || []).map(normA));
+  ask("Perks d'artefact du build", `<p class="hint">12 au maximum. Ils restent à activer en jeu.</p><div class="artp">${S.art.perks.map((p, i) => `<label><input type="checkbox" value="${i}" ${cur.has(normA(p.n)) || cur.has(normA(p.en)) ? "checked" : ""}>${p.i ? `<img class="ic" alt="" src="${safeIcon(p.i)}">` : ""}${esc(p.n)}</label>`).join("")}</div>`,
+    [["Annuler"], ["Valider", () => { const sel = [...document.querySelectorAll(".artp input:checked")].slice(0, 12).map(x => S.art.perks[+x.value].n); const keep = (b.artifact || []).filter(n => !artFind(n)); b.artifact = keep.concat(sel).slice(0, 12); changed(b); }, true]]);
+}
 // ---------- Équiper un build sur le personnage (comme DIM ; droit « Move or equip Destiny gear » requis) ----------
 const SUBBUCKET = 3284755031;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -689,6 +732,7 @@ async function equipBuild(b) {
     }
     await setSubclass(prof, b, cid, mt, log);
     try { await applyMods(b, cid, mt, log); } catch (e) { if (e.scope) throw e; log("Mods d'armure : " + (e instanceof TypeError ? "Bungie ne répond pas." : e.message), true); }
+    if ((b.artifact || []).length) { const act = artActive(cid); const todo = b.artifact.filter(n => !act.has(normA(n))); log(todo.length ? `Artefact à activer en jeu (impossible depuis un site) : ${todo.join(", ")}.` : "Perks d'artefact du build déjà actifs.", !!todo.length); }
     log("Terminé.");
   } catch (e) {
     if (e.scope) log("Bungie refuse : l'appli n'a pas le droit de déplacer ou d'équiper. Coche « Move or equip Destiny gear » dans ton appli Bungie, puis déconnecte-toi et reconnecte-toi ici.", true);
@@ -727,6 +771,7 @@ $("drawer").addEventListener("click", e => {
   if (t.id === "del") return ask("Supprimer ce build ?", `<p>« ${esc(b.name)} » sera supprimé.</p>`, [["Annuler"], ["Supprimer", () => { remove(b); S.cur = null; renderAll(); }, true]]);
   const el = t.closest("[data-el]");
   if (el) { if (b.element !== el.dataset.el) { Object.assign(b, { element: el.dataset.el, super: "", grenade: "", melee: "", classAbility: "", movement: "", aspects: ["", ""], fragments: [] }); changed(b); } return; }
+  if (t.id === "artb") return pickArtifact(b);
   const p = t.closest("[data-p]"); if (p) pickFor(p);
 });
 function onField(e) {
@@ -745,6 +790,7 @@ function asText(b) {
   const m = SLOTS.map(([k, n]) => [n, b.mods[k].filter(Boolean)]).filter(x => x[1].length).map(([n, l]) => `${n} : ${l.join(", ")}`);
   if (m.length) L.push("Mods : " + m.join(" ; "));
   if (b.sets.some(Boolean)) L.push("Sets : " + b.sets.filter(Boolean).join(", "));
+  if ((b.artifact || []).length) L.push("Artefact : " + b.artifact.join(", "));
   if (b.notes) L.push("Notes : " + b.notes);
   return L.join("\n");
 }
@@ -988,11 +1034,12 @@ async function loadChars() {
     const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305`, tok); S.prof = prof; S.mt = dm.membershipType; OPT.items = null;
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
-    box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button></div>`).join("");
+    box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button><div class="arta" data-arta="${esc(c.characterId)}"></div></div>`).join("");
     box.onclick = e => {
       const b = e.target.closest("[data-imp]"); if (b) return importChar(prof, b.dataset.imp, b);
     };
     loadLoadouts(prof);
+    loadArtifact(dm).catch(() => {});
   } catch (e) { box.innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
 }
 // Bungie ne donne pas de jeton de rafraîchissement aux applis publiques : le jeton dure une heure.
