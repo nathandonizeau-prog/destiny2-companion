@@ -141,7 +141,7 @@ async function exoColl(id){
   COLL[name]=0;saveC();return 0;
 }
 async function loadProg(){
-  if(!tok()){P.state="login";renderProg();return}
+  if(!tok()){if(autoLogin("semaine"))return;P.state="login";renderProg();return}
   P.state="loading";renderProg();
   try{
     const m=await bget("/User/GetMembershipsForCurrentUser/",true);

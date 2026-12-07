@@ -45,3 +45,5 @@ async function me(){const m=await bget("/User/GetMembershipsForCurrentUser/",tru
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/^the /,"").replace(/[’']/g,"'");
 // Raid ou donjon cité dans un texte anglais (nom d'activité, source d'un objet).
 function actIn(text){const n=norm(text);if(!n)return null;for(const a of ACTS)if(n.includes(norm(a.en)))return a.id;return null}
+// Déjà connecté une fois mais jeton expiré (il dure une heure) : on repasse par Bungie tout seul, puis retour sur cette page.
+function autoLogin(page){try{if(!tok()&&localStorage.getItem("bwas")&&Date.now()-(+localStorage.getItem("btry")||0)>120000){location.replace("./?login="+page);return true}}catch(e){}return false}
