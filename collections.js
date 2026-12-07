@@ -46,6 +46,7 @@ async function buildIndex(rootNode){
 }
 
 async function load(){
+  if(!tok()&&autoLogin("collections"))return;
   if(!tok()){$("gate").innerHTML=`<p>Connecte-toi avec Bungie pour voir les exotiques et les armes de raid et de donjon qu'il te manque. <a class="btn pri" href="./?login=collections">Se connecter avec Bungie</a></p>`;return}
   setLoad("Lecture de ta collection sur Bungie…");
   try{

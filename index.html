@@ -845,6 +845,7 @@ addEventListener("hashchange", importFromHash);
 const BAPI = "https://www.bungie.net/Platform";
 const LOGIN_NEXT = ["semaine", "collections"];
 // Jeton gardé dans localStorage (valable une heure) pour que « Cette semaine » puisse aussi lire ta progression.
+const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
 async function bget(path, tok) {
   const r = await fetch(BAPI + path, { headers: Object.assign({ "X-API-Key": BUNGIE.apiKey }, tok ? { Authorization: "Bearer " + tok.access } : {}) });
@@ -853,13 +854,14 @@ async function bget(path, tok) {
 async function oauthReturn() {
   const p = new URLSearchParams(location.search); const code = p.get("code");
   if (!code || !BUNGIE.clientId) return;
-  if (p.get("state") !== sessionStorage.getItem("bstate")) { setStatus("Connexion Bungie refusée (état invalide)"); return; }
+  // État gardé dans localStorage : le retour de Bungie peut arriver dans un autre onglet ou hors de l'appli installée.
+  const st = p.get("state"); if (!st || (st !== ls("bstate") && st !== sessionStorage.getItem("bstate"))) { history.replaceState(null, "", location.pathname); setStatus("Connexion Bungie refusée (état invalide) : clique sur « Se connecter avec Bungie »"); return; }
   const r = await fetch(BAPI + "/App/OAuth/Token/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "X-API-Key": BUNGIE.apiKey },
     body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: BUNGIE.clientId }) });
   const j = await r.json();
-  if (j.access_token) { const v = JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }); try { localStorage.setItem("btok", v); } catch (e) { sessionStorage.setItem("btok", v); } }
+  if (j.access_token) { const v = JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }); try { localStorage.setItem("btok", v); localStorage.setItem("bwas", "1"); } catch (e) { sessionStorage.setItem("btok", v); } }
   history.replaceState(null, "", location.pathname);
-  const next = sessionStorage.getItem("bnext"); sessionStorage.removeItem("bnext");
+  const next = ls("bnext"); try { localStorage.removeItem("bnext"); } catch (e) {}
   if (j.access_token && LOGIN_NEXT.includes(next)) location.replace(next + ".html");
 }
 const defCache = {};
@@ -991,9 +993,11 @@ async function loadChars() {
     loadLoadouts(prof);
   } catch (e) { box.innerHTML = `<div class="warn">${esc(e.message)}</div>`; }
 }
-function bLogin() { const st = uid(); sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
+// Bungie ne donne pas de jeton de rafraîchissement aux applis publiques : le jeton dure une heure.
+// Si tu t'es déjà connecté, on refait le tour par Bungie tout seul (sans mot de passe si tu es resté connecté sur bungie.net).
+function bLogin(next) { const st = uid(); try { localStorage.setItem("bstate", st); localStorage.setItem("btry", String(Date.now())); if (next) localStorage.setItem("bnext", next); else localStorage.removeItem("bnext"); } catch (e) {} sessionStorage.setItem("bstate", st); location.href = `https://www.bungie.net/fr/OAuth/Authorize?client_id=${encodeURIComponent(BUNGIE.clientId)}&response_type=code&state=${st}`; }
 $("hbung").addEventListener("click", () => { if (getTok()) loadChars(); else bLogin(); });
-$("bungie").addEventListener("click", e => { if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); try { localStorage.removeItem("btok"); } catch (x) {} S.prof = null; S.ld = null; renderIngame(); $("bungie").innerHTML = ""; renderBungie(); } });
+$("bungie").addEventListener("click", e => { if (e.target.id === "blogout") { sessionStorage.removeItem("btok"); try { localStorage.removeItem("btok"); localStorage.removeItem("bwas"); } catch (x) {} S.prof = null; S.ld = null; renderIngame(); $("bungie").innerHTML = ""; renderBungie(); } });
 
 // ---------- Démarrage ----------
 const loc = readLocal();
@@ -1010,7 +1014,13 @@ oauthReturn().then(renderBungie).catch(() => {});
 connectStore();
 importFromHash();
 // Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)
-{ const nx = new URLSearchParams(location.search).get("login"); if (LOGIN_NEXT.includes(nx) && BUNGIE.clientId) { sessionStorage.setItem("bnext", nx); bLogin(); } }
+{ const P = new URLSearchParams(location.search), nx = P.get("login");
+  if (LOGIN_NEXT.includes(nx) && BUNGIE.clientId) bLogin(nx);
+  // Jeton expiré alors que tu étais connecté : reconnexion automatique (une fois toutes les 2 minutes au plus, pour ne jamais boucler).
+  else if (!P.get("code") && !getTok() && ls("bwas") && BUNGIE.clientId && Date.now() - (+ls("btry") || 0) > 120000) bLogin();
+  // Jeton qui expire pendant que la page est ouverte : on le signale, la reconnexion est à un clic.
+  let had = !!getTok();
+  setInterval(() => { const now = !!getTok(); if (had && !now) { renderBungie(); setStatus("Connexion Bungie expirée (elle dure une heure) : clique sur « Se connecter avec Bungie », c'est immédiat si tu es resté connecté sur bungie.net."); } had = now; }, 30000); }
 }
 </script>
 <script src="coffre.js"></script>
