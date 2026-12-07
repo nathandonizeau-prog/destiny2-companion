@@ -87,6 +87,9 @@ main{padding:14px max(3vw,14px) 60px}
 .srow{display:grid;grid-template-columns:20px 100px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px}
 .srow input{accent-color:var(--el);padding:0;border:0;background:none;min-height:30px}.srow b{text-align:right;font-variant-numeric:tabular-nums}
 .eq{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.eq .hint{margin:0}#eqr{width:100%}.eql{margin:6px 0 0;padding-left:18px;font-size:13px}.eql li{margin:2px 0}.opt{margin-top:10px}.optc{display:grid;gap:6px;margin-top:10px}.oi{display:flex;gap:10px;align-items:center}.oi b{display:block;font-size:14px}.oi small{color:var(--mute);font-size:12px}.ot{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.ot th,.ot td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}.ot th:first-child,.ot td:first-child{text-align:left}.okc{color:#7ee2a0}.koc{color:#fdba74}
+.vsec{margin:10px 0}.vsec h2{font-size:24px;margin:28px 0 2px}#vault{margin-top:12px}#vault .box{background:var(--panel,#1b1d24);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}#vault .box h3{margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}#vault .box h3 small,#vault .vg small,#vault .it small{color:var(--mute);font-weight:400}
+#vault .its{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}#vault .it{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}#vault .it img{width:44px;height:44px;border-radius:4px;flex:none}#vault .it b{display:block;font-size:14px;line-height:1.2}#vault .it small{display:block;font-size:12px;line-height:1.3}
+#vault .vg{margin:12px 0 0;font-weight:600}#vault .sum,#vault .load,#vault .hint2{color:var(--mute);font-size:13px}#vault .done{color:#7ee2a0;font-size:14px}#vault .todo{color:#fdba74}
 .xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
 .sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
@@ -107,7 +110,7 @@ dialog::backdrop{background:#000a}
 </style>
 </head>
 <body>
-<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a></nav>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a></nav>
 <div class="bar">
   <h1>Builds</h1>
   <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
@@ -123,6 +126,7 @@ dialog::backdrop{background:#000a}
   <section id="ingame"></section>
   <div id="cards"></div>
   <section id="sugg"></section>
+  <section id="vaultsec" class="vsec"><h2>Nettoyage du coffre</h2><p class="hint">Repère les armes en double sans god roll et les armures battues par une autre pièce du même set. Rien n'est démantelé : c'est une liste à vérifier en jeu.</p><button class="pri" id="vault-go">Analyser mon coffre</button><div id="vault"></div></section>
   <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button></div>
 </main>
 <aside id="drawer" aria-label="Éditeur de build" aria-hidden="true"></aside>
@@ -839,6 +843,7 @@ addEventListener("hashchange", importFromHash);
 
 // ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
 const BAPI = "https://www.bungie.net/Platform";
+const LOGIN_NEXT = ["semaine", "collections"];
 // Jeton gardé dans localStorage (valable une heure) pour que « Cette semaine » puisse aussi lire ta progression.
 function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
 async function bget(path, tok) {
@@ -855,7 +860,7 @@ async function oauthReturn() {
   if (j.access_token) { const v = JSON.stringify({ access: j.access_token, exp: Date.now() + (j.expires_in - 60) * 1000 }); try { localStorage.setItem("btok", v); } catch (e) { sessionStorage.setItem("btok", v); } }
   history.replaceState(null, "", location.pathname);
   const next = sessionStorage.getItem("bnext"); sessionStorage.removeItem("bnext");
-  if (j.access_token && next === "semaine") location.replace("semaine.html");
+  if (j.access_token && LOGIN_NEXT.includes(next)) location.replace(next + ".html");
 }
 const defCache = {};
 async function def(hash) {
@@ -1004,10 +1009,11 @@ renderAll(); renderBungie();
 oauthReturn().then(renderBungie).catch(() => {});
 connectStore();
 importFromHash();
-// Connexion demandée depuis « Cette semaine » : index.html?login=semaine
-if (new URLSearchParams(location.search).get("login") === "semaine" && BUNGIE.clientId) { sessionStorage.setItem("bnext", "semaine"); bLogin(); }
+// Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)
+{ const nx = new URLSearchParams(location.search).get("login"); if (LOGIN_NEXT.includes(nx) && BUNGIE.clientId) { sessionStorage.setItem("bnext", nx); bLogin(); } }
 }
 </script>
+<script src="coffre.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
