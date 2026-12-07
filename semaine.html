@@ -62,6 +62,7 @@ h2 img{width:28px;height:28px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--el,#888);border-radius:6px;padding:6px 10px;text-decoration:none;font-size:14px;min-height:40px}
 .chip small{color:var(--mute)}
+.progbox p{margin:0 0 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prog{padding:8px 14px 0;font-size:14px;display:grid;gap:3px}.prog:empty{display:none}.prog small{color:var(--mute)}.prog .ok{color:#7ee2a0}.todo{color:#fdba74}.mute{color:var(--mute)}
 .mine p{margin:0;color:var(--mute);font-size:14px}
 .off{color:var(--mute);font-size:14px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .off a{color:var(--ink)}
@@ -77,6 +78,7 @@ h2 img{width:28px;height:28px}
     <div class="wk"><button id="prev" aria-label="Semaine précédente">‹ Préc.</button><button id="now">Aujourd'hui</button><button id="next" aria-label="Semaine suivante">Suiv. ›</button></div>
   </div>
   <div class="reset" id="reset"></div>
+  <div class="progbox" id="prog"></div>
   <div class="cols">
   <section aria-labelledby="h-raid"><h2 id="h-raid"><img alt="" data-k="raid" hidden>Raids en vedette</h2><div class="grid" id="raids"></div><div class="mine" id="mine-raid"></div></section>
   <section aria-labelledby="h-don"><h2 id="h-don"><img alt="" data-k="donjon" hidden>Donjons en vedette</h2><div class="grid" id="dungeons"></div><div class="mine" id="mine-donjon"></div></section>
@@ -142,6 +144,7 @@ function card(a){
   const kind=a.t==="r"?"Raid":"Donjon";
   return `<article class="act"><div class="ban" style="background-image:url('${esc(a.img)}')"><div class="t"><h3>${esc(a.fr)}</h3><small>${esc(a.en)}</small></div></div>
   <div class="meta"><span><b>${a.n}</b> rencontres</span><span>Boss final : <b>${esc(a.boss)}</b></span><span>${a.t==="r"?"6 joueurs":"3 joueurs"}</span></div>
+  <div class="prog" data-prog="${a.id}"></div>
   <div class="acts"><a class="btn pri" href="strategies.html#${a.id}">Voir le guide</a><a class="btn" href="./?fa=${encodeURIComponent(kind)}">Builds ${kind.toLowerCase()}</a></div></article>`;
 }
 function mine(kind){
@@ -149,6 +152,88 @@ function mine(kind){
   if(!builds.length)return `<h3>Tes builds ${kind.toLowerCase()}</h3><p>Aucun build enregistré sur cet appareil. <a href="./">Ouvre la page Builds</a> pour en créer ou importer ceux de tes personnages.</p>`;
   if(!l.length)return `<h3>Tes builds ${kind.toLowerCase()}</h3><p>Aucun de tes builds n'est marqué « ${kind} ». <a href="./">Voir les builds conseillés</a>.</p>`;
   return `<h3>Tes builds ${kind.toLowerCase()}</h3><div class="chips">${l.map(b=>{const e=EL[b.element]||["","#888"];return `<a class="chip" style="--el:${e[1]}" href="./"><b>${esc(b.name)}</b><small>${esc(CLS[b.cls]||"")} · ${esc(e[0])}</small></a>`}).join("")}</div>`;
+}
+// ---------- Ta progression (compte Bungie) ----------
+// Jeton partagé avec la page Builds (localStorage btok, valable une heure).
+const EXO={"desert-perpetual":"Whirling Ovation","crotas-end":"Necrochasm","deep-stone-crypt":"Eyes of Tomorrow","vault-of-glass":"Vex Mythoclast","kings-fall":"Touch of Malice","salvations-edge":"Euphony","root-of-nightmares":"Conditional Finality","vow-of-the-disciple":"Collective Obligation","garden-of-salvation":"Divinity","last-wish":"One Thousand Voices","equilibrium":"Heirloom","sundered-doctrine":"Finality's Auger","spire-of-the-watcher":"Hierarchy of Needs","vespers-host":"Ice Breaker","warlords-ruin":"Buried Bloodline","ghosts-of-the-deep":"The Navigator","duality":"Heartshadow","grasp-of-avarice":"Gjallarhorn","pit-of-heresy":"Xenophage","shattered-throne":"Wish-Ender"};
+const CLASSN=["titan","hunter","warlock"];
+const P={state:"off",done:{},total:{},exo:{},exoName:{},err:""};
+function tok(){try{const t=JSON.parse(localStorage.getItem("btok")||sessionStorage.getItem("btok")||"null");return t&&t.exp>Date.now()?t:null}catch(e){return null}}
+async function bget(path,auth){const r=await fetch(BNET+"/Platform"+path,{headers:Object.assign({"X-API-Key":BKEY},auth&&tok()?{Authorization:"Bearer "+tok().access}:{})});const j=await r.json();if(j.ErrorCode!==1)throw new Error(j.Message||"Erreur Bungie");return j.Response}
+let NAMES={};try{NAMES=JSON.parse(localStorage.getItem("d2actname")||"{}")}catch(e){}
+let COLL={};try{COLL=JSON.parse(localStorage.getItem("d2exocoll")||"{}")}catch(e){}
+const saveC=()=>{try{localStorage.setItem("d2actname",JSON.stringify(NAMES));localStorage.setItem("d2exocoll",JSON.stringify(COLL))}catch(e){}};
+async function pool(list,n,fn){let i=0;await Promise.all([...Array(n)].map(async()=>{while(i<list.length){const x=list[i++];try{await fn(x)}catch(e){}}}))}
+// Nom anglais d'une activité (le jeu est figé : le cache ne périme pas).
+async function names(hashes){
+  const miss=[...new Set(hashes.map(h=>h>>>0))].filter(h=>!(h in NAMES));
+  await pool(miss,6,async h=>{const d=await bget(`/Destiny2/Manifest/DestinyActivityDefinition/${h}/?lc=en`);NAMES[h]=(d.displayProperties&&d.displayProperties.name)||""});
+  saveC();
+}
+const norm=s=>String(s||"").toLowerCase().replace(/^the /,"").replace(/[’']/g,"'");
+function actOf(h){const n=norm(NAMES[h>>>0]);if(!n)return null;for(const a of ACTS)if(n.includes(norm(a.en)))return a.id;return null}
+async function exoColl(id){
+  const name=EXO[id];if(!name)return null;if(name in COLL)return COLL[name];
+  const r=await bget(`/Destiny2/Armory/Search/DestinyInventoryItemDefinition/${encodeURIComponent(name)}/?page=0`);
+  for(const it of ((r.results||{}).results||[]).slice(0,10)){
+    const d=await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${it.hash}/?lc=en`);
+    if(d.collectibleHash&&d.inventory&&d.inventory.tierType===6&&norm(d.displayProperties.name)===norm(name)){COLL[name]=d.collectibleHash;saveC();return COLL[name]}
+  }
+  COLL[name]=0;saveC();return 0;
+}
+async function loadProg(){
+  if(!tok()){P.state="login";renderProg();return}
+  P.state="loading";renderProg();
+  try{
+    const m=await bget("/User/GetMembershipsForCurrentUser/",true);
+    const dm=m.destinyMemberships.find(x=>x.membershipId===m.primaryMembershipId)||m.destinyMemberships[0];const mt=dm.membershipType,mid=dm.membershipId;
+    const prof=await bget(`/Destiny2/${mt}/Profile/${mid}/?components=200,800`,true);
+    const chars=Object.values(prof.characters.data);
+    const since=resetAt(curIdx());
+    const hist=[],agg=[];
+    await pool(chars.flatMap(c=>[[c,4],[c,82],[c,0]]),4,async([c,mode])=>{
+      if(mode===0){const r=await bget(`/Destiny2/${mt}/Account/${mid}/Character/${c.characterId}/Stats/AggregateActivityStats/`,true);for(const a of r.activities||[]){const v=((a.values||{}).activityCompletions||{}).basic;if(v&&v.value>0)agg.push([a.activityHash,v.value])}return}
+      const r=await bget(`/Destiny2/${mt}/Account/${mid}/Character/${c.characterId}/Stats/Activities/?mode=${mode}&count=100&page=0`,true);
+      for(const a of r.activities||[]){const v=a.values||{};if(new Date(a.period).getTime()<since)continue;if(((v.completed||{}).basic||{}).value!==1||((v.completionReason||{}).basic||{}).value!==0)continue;hist.push([a.activityDetails.referenceId,CLASSN[c.classType]])}
+    });
+    await names(hist.map(x=>x[0]).concat(agg.map(x=>x[0])));
+    P.done={};P.total={};
+    for(const [h,cls] of hist){const id=actOf(h);if(id)(P.done[id]=P.done[id]||new Set()).add(cls)}
+    for(const [h,n] of agg){const id=actOf(h);if(id)P.total[id]=(P.total[id]||0)+n}
+    P.coll=((prof.profileCollectibles||{}).data||{}).collectibles||{};
+    P.ccoll=((prof.characterCollectibles||{}).data)||{};
+    P.state="ok";renderProg();
+    exoAll();
+  }catch(e){P.state="err";P.err=e instanceof TypeError?"Bungie ne répond pas. Réessaie dans un instant.":e.message;renderProg()}
+}
+async function exoAll(){
+  const ids=[...document.querySelectorAll("[data-prog]")].map(el=>el.dataset.prog).filter(id=>!(id in P.exo));
+  await pool(ids,3,async id=>{
+    const ch=await exoColl(id);if(!ch){P.exo[id]=null;return}
+    let st=(P.coll[ch]||{}).state;
+    if(st===undefined)for(const c of Object.values(P.ccoll)){const s=((c.collectibles||{})[ch]||{}).state;if(s!==undefined){st=s;break}}
+    P.exo[id]=st===undefined?null:!(st&1);
+  });
+  renderProg();
+}
+const CLSFR={titan:"Titan",hunter:"Chasseur",warlock:"Arcaniste"};
+function progHtml(id){
+  if(P.state!=="ok")return "";
+  const a=byId[id],cur=idx===curIdx(),done=P.done[id],tot=P.total[id]||0,ex=P.exo[id];
+  const L=[];
+  if(cur)L.push(done?`<span class="ok">✓ Fait cette semaine</span> <small>${[...done].map(c=>CLSFR[c]).join(", ")}</small>`:`<span class="todo">Pas encore fait cette semaine</span>`);
+  L.push(`<span><b>${tot}</b> clear${tot>1?"s":""} au total</span>`);
+  if(EXO[id])L.push(ex===true?`<span class="ok">Exotique obtenue : ${esc(EXO[id])}</span>`:ex===false?`<span class="todo">Exotique à obtenir : <b>${esc(EXO[id])}</b></span>`:`<span class="mute">Exotique : ${esc(EXO[id])}</span>`);
+  return L.map(x=>`<div>${x}</div>`).join("");
+}
+function renderProg(){
+  const box=$("prog");
+  box.innerHTML=P.state==="login"?`<p>Connecte-toi avec Bungie pour voir si tu as déjà fait ces raids et donjons cette semaine, tes clears et les exotiques qu'il te manque. <a class="btn pri" href="./?login=semaine">Se connecter avec Bungie</a></p>`
+    :P.state==="loading"?`<p class="mute">Lecture de ta progression sur Bungie…</p>`
+    :P.state==="err"?`<p class="todo">Progression indisponible : ${esc(P.err)} <button class="btn" id="prog-retry">Réessayer</button></p>`
+    :P.state==="ok"?`<p class="mute">Ta progression, lue sur ton compte Bungie (tous personnages). <button class="btn" id="prog-retry">Actualiser</button></p>`:"";
+  for(const el of document.querySelectorAll("[data-prog]"))el.innerHTML=progHtml(el.dataset.prog);
+  const r=$("prog-retry");if(r)r.onclick=()=>{P.exo={};loadProg()};
 }
 let idx=curIdx(),follow=true;
 function render(){
@@ -160,12 +245,13 @@ function render(){
   $("raids").innerHTML=RAIDS[mod(idx,RAIDS.length)].map(id=>card(byId[id])).join("");
   $("dungeons").innerHTML=DUNGEONS[mod(idx,DUNGEONS.length)].map(id=>card(byId[id])).join("");
   $("mine-raid").innerHTML=mine("Raid");$("mine-donjon").innerHTML=mine("Donjon");
+  renderProg();if(P.state==="ok")exoAll();
   $("prev").disabled=idx<=cur-1;$("next").disabled=idx>=cur+12;$("now").disabled=idx===cur;
 }
 $("off").innerHTML=`Hors rotation : <a href="strategies.html#desert-perpetual">Désert Perpétuel</a> (raid) et <a href="strategies.html#equilibrium">Équilibre</a> (donjon), les plus récents. Rotation relevée sur kyberscorner.com ; le jeu ne reçoit plus de mises à jour depuis juin 2026, elle devrait rester la même.`;
 const go=i=>{idx=i;follow=i===curIdx();render()};
 $("prev").onclick=()=>go(idx-1);$("next").onclick=()=>go(idx+1);$("now").onclick=()=>go(curIdx());
-render();setInterval(()=>{if(follow)idx=curIdx();render()},60000);
+render();loadProg();setInterval(()=>{if(follow)idx=curIdx();render()},60000);
 </script>
 <script src="pwa.js"></script>
 </body>
