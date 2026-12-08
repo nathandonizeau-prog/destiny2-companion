@@ -41,13 +41,19 @@
 
   // T : stats visées {clé: valeur}. pieces : {id, x (exotique), slot, v:{clé: valeur}} déjà filtrées par classe.
   // opts.exotic : "need" = exactement une exotique (celle du build, déjà filtrée), sinon au plus une.
+  // opts.sets : {hash d'ensemble: nombre de pièces voulues} (bonus d'ensemble 2 ou 4 pièces, Armor 3.0). Une pièce porte son ensemble dans a.s.
   function optimize(T, pieces, opts) {
     const keys = opts.keys, slots = opts.slots, need = opts.exotic === "need";
+    const NS = opts.sets || {}; const SH = Object.keys(NS).filter(h => NS[h] > 0);
+    const tag = a => (a.s && NS[a.s] > 0 ? String(a.s) : "");
     const tgtSum = a => keys.reduce((s, k) => s + (T[k] > 0 ? a.v[k] : 0), 0);
     const order = (p, q) => tgtSum(q) - tgtSum(p) || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0);
     const pool = slots.map(s => {
       const L = pieces.filter(a => a.slot === s);
-      return { leg: frontier(keys, L.filter(a => !a.x)).sort(order), ex: frontier(keys, L.filter(a => a.x)).sort(order) };
+      // Frontière calculée par ensemble visé : une pièce de l'ensemble n'est jamais écartée au profit d'une pièce hors ensemble.
+      const legs = L.filter(a => !a.x); const tags = [...new Set(legs.map(tag))];
+      const leg = tags.flatMap(t => frontier(keys, legs.filter(a => tag(a) === t))).sort((p, q) => (tag(q) ? 1 : 0) - (tag(p) ? 1 : 0) || order(p, q));
+      return { leg, ex: frontier(keys, L.filter(a => a.x)).sort(order) };
     });
     if (need && !pool.some(p => p.ex.length)) return { err: "noexo" };
     if (pool.some(p => !p.leg.length && !p.ex.length)) return { err: "noslot" };
@@ -71,18 +77,22 @@
     const exLeft = []; for (let i = slots.length; i >= 0; i--) exLeft[i] = i < slots.length && (pool[i].ex.length > 0 || exLeft[i + 1]);
     let best = null, nodes = 0;
     const tot = {}; for (const k of keys) tot[k] = 0;
-    const combo = [];
+    const combo = []; const cnt = {}; for (const h of SH) cnt[h] = 0;
+    const deficit = () => SH.reduce((d, h) => d + Math.max(0, NS[h] - cnt[h]), 0);
     const better = (sc, ids) => !best || sc > best.score || (sc === best.score && ids < best.ids);
     const rec = (i, exUsed) => {
       nodes++;
       if (i === slots.length) {
         if (need && !exUsed) return;
+        if (SH.length && deficit()) return;
         const p = plan(T, keys, tot, NMODS); const r = score(T, keys, p.t);
         const ids = combo.map(a => a.id).sort().join(",");
         if (better(r.s, ids)) best = { score: r.s, ids, combo: combo.slice(), base: { ...tot }, tot: p.t, mods: p.mods, miss: r.miss };
         return;
       }
       if (need && !exUsed && !exLeft[i]) return;
+      // Places restantes pour les pièces d'ensemble (une exotique n'appartient à aucun ensemble).
+      if (SH.length && deficit() > slots.length - i - (need && !exUsed ? 1 : 0)) return;
       if (best) {
         const opt = {}; for (const k of keys) opt[k] = tot[k] + suf[i][k];
         const pt = plan(T, keys, opt, NMODS).t; let miss = 0, tA = 0, aA = 0, tB = 0, aB = 0;
@@ -94,9 +104,10 @@
       }
       const L = exUsed ? pool[i].leg : pool[i].leg.concat(pool[i].ex);
       for (const a of L) {
-        for (const k of keys) tot[k] += a.v[k];
+        const t = tag(a);
+        for (const k of keys) tot[k] += a.v[k]; if (t) cnt[t]++;
         combo.push(a); rec(i + 1, exUsed || !!a.x); combo.pop();
-        for (const k of keys) tot[k] -= a.v[k];
+        for (const k of keys) tot[k] -= a.v[k]; if (t) cnt[t]--;
       }
     };
     rec(0, false);
