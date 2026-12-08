@@ -93,7 +93,7 @@ main{padding:14px max(3vw,14px) 60px}
 .artc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chipa{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px}.chipa .ic,.arta .ic{width:24px;height:24px;border-radius:4px}.arta{margin-top:6px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.arta small{color:var(--mute)}.artp{display:grid;gap:4px;max-height:50vh;overflow:auto}.artp label{display:flex;gap:8px;align-items:center}.artp .ic{width:28px;height:28px}
 .xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
-.fit{display:block;width:100%;font-size:13px;color:#fdba74}.fit.ok{color:#7ee2a0}.fit b{color:var(--ink)}.ext{margin:0;padding-left:18px;font-size:14px;line-height:1.7}.ext a{color:var(--ink)}.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
+.fit{display:block;width:100%;font-size:13px;color:#fdba74}.fit.ok{color:#7ee2a0}.fit b{color:var(--ink)}.wz{display:grid;gap:12px;margin-top:8px}.wz b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}.wzc{display:flex;flex-wrap:wrap;gap:6px}.wzr{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:16px;font-size:14px;cursor:pointer}.wzr:has(input:checked){background:var(--ink);color:#0b0c10}.wzr input{margin:0}.ext{margin:0;padding-left:18px;font-size:14px;line-height:1.7}.ext a{color:var(--ink)}.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
 .pk-h{display:flex;gap:8px;align-items:center}.pk-h h2{margin:0;font-size:24px;flex:1}
@@ -118,7 +118,7 @@ dialog::backdrop{background:#000a}
   <input id="q" type="search" placeholder="Rechercher un build, un exotique…" aria-label="Rechercher">
   <select id="fa" aria-label="Activité"></select>
   <span class="grow"></span>
-  <button class="pri" id="new">Nouveau build</button>
+  <button class="pri" id="new">Nouveau build</button><button id="wiz">Créer selon mes préférences</button>
   <button id="hbung" hidden>Se connecter avec Bungie</button>
 </div>
 <div id="status">Chargement…</div>
@@ -533,6 +533,64 @@ async function scanOwned(prof) {
   } catch (e) { S.fitErr = "Analyse impossible : " + e.message; }
   clearTimeout(guard); S.fitBusy = ""; renderSugg(); paint();
 }
+// ---------- Assistant : créer un build selon mes préférences ----------
+// Part du build conseillé le plus proche (classe, doctrine, style, rôle, activité, exotiques possédées), puis l'adapte :
+// stats visées avec le style en premier, mods orientés style, alternatives tirées du coffre.
+const STYLES = [["grenade", "Grenade"], ["melee", "Corps à corps"], ["class", "Capacité de classe"], ["super", "Super"], ["weapons", "Armes"]];
+const STYLEMODS = {
+  grenade: { helmet: ["Grenade", "Harmonic Siphon", "Hands on"], arms: ["Grenade", "Firepower", "Grenade Kickstart"], chest: ["Health", "Concussive Dampener", "Melee Damage Resistance"], legs: ["Class", "Recuperation", "Innervation"], class: ["Grenade", "Bomber", "Reaper"] },
+  melee: { helmet: ["Melee", "Harmonic Siphon", "Hands on"], arms: ["Melee", "Heavy Handed", "Melee Kickstart"], chest: ["Health", "Melee Damage Resistance", "Concussive Dampener"], legs: ["Melee", "Recuperation", "Innervation"], class: ["Melee", "Outreach", "Reaper"] },
+  class: { helmet: ["Class", "Harmonic Siphon", "Hands on"], arms: ["Class", "Bolstering Detonation", "Momentum Transfer"], chest: ["Health", "Concussive Dampener", "Emergency Reinforcement"], legs: ["Class", "Recuperation", "Better Already"], class: ["Class", "Distribution", "Utility Kickstart"] },
+  super: { helmet: ["Super", "Harmonic Siphon", "Power Preservation"], arms: ["Super", "Bolstering Detonation", "Firepower"], chest: ["Health", "Concussive Dampener", "Charged Up"], legs: ["Class", "Recuperation", "Better Already"], class: ["Super", "Time Dilation", "Outreach"] },
+  weapons: { helmet: ["Weapons", "Heavy Ammo Finder", "Hands on"], arms: ["Weapons", "Firepower", "Bolstering Detonation"], chest: ["Health", "Concussive Dampener", "Charged Up"], legs: ["Weapons", "Recuperation", "Stacks on Stacks"], class: ["Weapons", "Time Dilation", "Outreach"] } };
+const WZ = { cls: "", element: "", style: "grenade", role: "", activity: "", vault: true, n: 0 };
+function wizRank(o) {
+  const list = SUGG.map((s, i) => [s, i]).filter(([s]) => s.cls === o.cls);
+  const sameEl = list.filter(([s]) => !o.element || s.element === o.element);
+  return (sameEl.length ? sameEl : list).map(([s, i]) => {
+    const order = Object.keys(s.stats).sort((a, b) => s.stats[b] - s.stats[a]);
+    let p = 6 - Math.max(0, order.indexOf(o.style)) * 1.5;
+    if (o.role && s.role === o.role) p += 3; if (o.activity && s.activity === o.activity) p += 2;
+    const f = FIT[i]; if (o.vault && f) p += !f.miss.length ? 3 : f.miss.every(m => m.alt) ? 1 : -2;
+    return { s, i, p };
+  }).sort((a, b) => b.p - a.p);
+}
+function wizBuild(o) {
+  const r = wizRank(o); if (!r.length) return null; const { s, i } = r[o.n % r.length];
+  const b = Object.assign(blank(s.cls), JSON.parse(JSON.stringify(s))); delete b.own; delete b.src; delete b.by; delete b.site; delete b.role; b.id = uid();
+  const alts = [];
+  const f = FIT[i]; if (o.vault && f) for (const m of f.miss) if (m.alt) { if (m.kind === "armor") b.exoticArmor = m.alt; else b.weapons[m.slot] = m.alt; alts.push(`${frName(m.alt)} à la place de ${frName(m.name)}`); }
+  const order = Object.keys(s.stats).sort((a, c) => s.stats[c] - s.stats[a]).filter(k => k !== o.style);
+  b.stats = PRI([o.style, ...order]);
+  b.mods = JSON.parse(JSON.stringify(s.role === "JcJ" ? MODS.pvp : STYLEMODS[o.style]));
+  if (o.activity) b.activity = o.activity;
+  const st = STYLES.find(x => x[0] === o.style)[1];
+  b.name = `${EL[b.element][0]} · ${st} (d'après « ${s.name} »)`;
+  b.notes = [s.notes, `Adapté par l'assistant : style ${st.toLowerCase()} (stats et mods orientés ${st.toLowerCase()})` + (alts.length ? `, alternatives de ton coffre : ${alts.join(", ")}` : "") + "."].filter(Boolean).join("\n");
+  return { b, total: r.length, from: s, miss: o.vault && f ? f.miss.filter(m => !m.alt) : [] };
+}
+function openWizard() {
+  WZ.cls = WZ.cls || S.cls; WZ.n = 0;
+  const radios = (name, list, cur) => list.map(([v, l]) => `<label class="wzr"><input type="radio" name="${name}" value="${esc(v)}"${cur === v ? " checked" : ""}>${l}</label>`).join("");
+  ask("Créer un build selon mes préférences", `<div class="wz">
+    <div><b>Classe</b><div class="wzc">${radios("wcls", Object.entries(CLS), WZ.cls)}</div></div>
+    <div><b>Doctrine</b><div class="wzc">${radios("wel", [["", "Peu importe"], ...Object.keys(EL).map(e => [e, esc(EL[e][0])])], WZ.element)}</div></div>
+    <div><b>Style de jeu</b><div class="wzc">${radios("wst", STYLES, WZ.style)}</div></div>
+    <div><b>Rôle</b><div class="wzc">${radios("wro", [["", "Peu importe"], ...ROLES.map(r => [r, r])], WZ.role)}</div></div>
+    <div><b>Activité</b><div class="wzc">${radios("wac", [["", "Peu importe"], ...SACT.map(a => [a, esc(a)])], WZ.activity)}</div></div>
+    <label class="wzr"><input type="checkbox" id="wvault"${WZ.vault && S.fitDone ? " checked" : ""}${S.fitDone ? "" : " disabled"}> Utiliser les exotiques de mon coffre${S.fitDone ? "" : " (connecte-toi à Bungie pour l'activer)"}</label></div>`,
+    [["Annuler"], ["Créer le build", () => wizShow(), true]]);
+  $("dlgb").onchange = () => { const v = n => (document.querySelector(`#dlgb input[name=${n}]:checked`) || {}).value || "";
+    WZ.cls = v("wcls") || WZ.cls; WZ.element = v("wel"); WZ.style = v("wst") || "grenade"; WZ.role = v("wro"); WZ.activity = v("wac"); const c = $("wvault"); WZ.vault = !!(c && c.checked && !c.disabled); };
+  $("dlgb").onchange();
+}
+function wizShow() {
+  const r = wizBuild(WZ); if (!r) { setStatus("Aucun build conseillé pour cette classe"); return; }
+  const warn = r.miss.length ? ` Il te manque ${r.miss.map(m => frName(m.name)).join(", ")}, sans alternative dans ton coffre.` : "";
+  viewBuild(r.b, [["Modifier mes choix", openWizard], [`Autre proposition (${WZ.n % r.total + 1}/${r.total})`, () => { WZ.n++; wizShow(); }], ["Ajouter à mes builds", () => { S.builds.push(r.b); S.cls = r.b.cls; persist(r.b); renderAll(); openBuild(r.b.id); setStatus(`« ${r.b.name} » ajouté à tes builds`); }, true]],
+    "visées selon ton style" + (warn ? "" : ""));
+  if (warn) $("dlgb").insertAdjacentHTML("afterbegin", `<p class="hint koc">${esc(warn.trim())}</p>`);
+}
 function fitHtml(i) {
   const f = FIT[i]; if (!f) return "";
   if (!f.miss.length) return `<span class="fit ok">✓ Tu as les exotiques de ce build (persos, coffre ou Collections)</span>`;
@@ -944,6 +1002,7 @@ $("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(a => `<option>${a}</option>`).join("");
 $("fa").addEventListener("change", e => { S.fa = e.target.value; refresh(); });
 $("new").addEventListener("click", newBuild);
+$("wiz").addEventListener("click", openWizard);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.cur && !$("pick").open && !$("dlg").open) { S.cur = null; renderDrawer(); } });
 $("drawer").addEventListener("click", e => {
   const b = curB(); if (!b) return; const t = e.target;
