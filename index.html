@@ -93,7 +93,7 @@ main{padding:14px max(3vw,14px) 60px}
 .artc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chipa{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px}.chipa .ic,.arta .ic{width:24px;height:24px;border-radius:4px}.arta{margin-top:6px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.arta small{color:var(--mute)}.artp{display:grid;gap:4px;max-height:50vh;overflow:auto}.artp label{display:flex;gap:8px;align-items:center}.artp .ic{width:28px;height:28px}
 .xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
-.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
+.ext{margin:0;padding-left:18px;font-size:14px;line-height:1.7}.ext a{color:var(--ink)}.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
 .pk-h{display:flex;gap:8px;align-items:center}.pk-h h2{margin:0;font-size:24px;flex:1}
@@ -128,7 +128,7 @@ dialog::backdrop{background:#000a}
   <div id="cards"></div>
   <section id="sugg"></section>
   <section id="vaultsec" class="vsec"><h2>Nettoyage du coffre</h2><p class="hint">Repère les armes en double sans god roll et les armures battues par une autre pièce du même set. Rien n'est démantelé : c'est une liste à vérifier en jeu.</p><button class="pri" id="vault-go">Analyser mon coffre</button><div id="vault"></div></section>
-  <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button></div>
+  <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button><button class="sm ghost" id="impdim">Importer un build DIM</button></div>
 </main>
 <aside id="drawer" aria-label="Éditeur de build" aria-hidden="true"></aside>
 <dialog id="pick"><div class="pk-h"><h2 id="pk-t"></h2><button class="ghost x" id="pk-x" aria-label="Fermer">✕</button></div>
@@ -331,7 +331,21 @@ function sheet(b, statNote) {
     ${(b.artifact || []).length ? `<section><h4>Artefact <small style="text-transform:none;letter-spacing:0">(à activer en jeu)</small></h4><div class="shl">${artList(b)}</div></section>` : ""}
     <section><h4>Stats${statNote ? ` <small style="text-transform:none;letter-spacing:0">(${esc(statNote)})</small>` : ""}</h4><div class="shst">${STATS.map(([k, n]) => `<span title="${n}"><img alt="" class="si" data-stat="${k}">${n}<b>${b.stats[k] || 0}</b></span>`).join("")}</div></section>
     ${b.notes ? `<section><h4>Notes</h4><p style="margin:0;white-space:pre-wrap">${esc(b.notes)}</p></section>` : ""}
+    ${extLinks(b)}
   </div>`;
+}
+// Liens vers des builds équivalents sur d'autres sites (liens seulement, rien n'est recopié).
+// Formats vérifiés le 2026-12-08 : mobalytics.gg/destiny-2/builds/<classe>/<élément>, light.gg/db/fr/items/<hash>/.
+function extLinks(b) {
+  const L = [];
+  const MOBA = { titan: "titan", hunter: "hunter", warlock: "warlock" };
+  if (MOBA[b.cls] && EL[b.element]) L.push([`https://mobalytics.gg/destiny-2/builds/${MOBA[b.cls]}/${b.element}`, `Builds ${CLS[b.cls]} ${EL[b.element][0]} sur Mobalytics`]);
+  const lg = n => n && D.h[n] ? `https://www.light.gg/db/fr/items/${D.h[n] >>> 0}/` : "";
+  if (lg(b.exoticArmor)) L.push([lg(b.exoticArmor), `${frName(b.exoticArmor)} sur light.gg (builds populaires avec cette exotique)`]);
+  const ew = Object.values(b.weapons).find(isExW); if (lg(ew)) L.push([lg(ew), `${frName(ew)} sur light.gg`]);
+  const q = [b.exoticArmor, EL[b.element][0] === "Prismatique" ? "prismatic" : b.element, CLS[b.cls] === "Arcaniste" ? "warlock" : b.cls, "build"].filter(Boolean).join(" ");
+  L.push([`https://www.youtube.com/results?search_query=${encodeURIComponent("destiny 2 " + q)}`, `Vidéos YouTube : « destiny 2 ${q} »`]);
+  return `<section><h4>Builds similaires ailleurs</h4><ul class="ext">${L.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></section>`;
 }
 function viewBuild(b, actions, statNote) { ask(b.name, sheet(b, statNote), actions); paint(); }
 function renderCards() {
@@ -963,6 +977,7 @@ function openImport() {
   ask("Importer des builds", `<label for="impt">Colle un lien de transfert ou le texte exporté</label><textarea id="impt" style="min-height:160px"></textarea>
     <p class="hint">Ou choisis un fichier de sauvegarde : <input type="file" id="impf" accept=".json,application/json"></p>`,
     [["Annuler"], ["Importer", async () => {
+      if (isDimLink($("impt").value)) return importDim($("impt").value);
       try { addBuilds(await parseImport($("impt").value)); } catch (e) { setStatus("Import impossible : ni un lien de transfert, ni un export valide"); }
     }, true]]);
   $("impf").onchange = async e => { const f = e.target.files[0]; if (f) $("impt").value = await f.text(); };
@@ -981,6 +996,53 @@ async function importFromHash() {
 }
 $("exp").addEventListener("click", openExport);
 $("imp").addEventListener("click", openImport);
+$("impdim").addEventListener("click", openDimImport);
+// ---------- Import d'un loadout partagé depuis Destiny Item Manager ----------
+// Liens acceptés (comme DIM) : https://dim.gg/<id>/<nom> ou https://app.destinyitemmanager.com/loadouts?loadout=<JSON>.
+// Les liens dim.gg sont lus via l'API publique de DIM (GET /loadout_share, sans clé, CORS ouvert).
+const DIMGG = /^(?:(?:https?:\/\/)?dim\.gg\/)?([a-z0-9]{7,})(?:\/.*)?$/;
+function isDimLink(t) { t = (t || "").trim(); if (DIMGG.test(t)) return true; try { const u = new URL(t); return u.pathname.endsWith("/loadouts") && u.searchParams.has("loadout"); } catch (e) { return false; } }
+async function fetchDimLoadout(t) {
+  t = t.trim(); const m = t.match(DIMGG);
+  if (m) {
+    const r = await fetch("https://api.destinyitemmanager.com/loadout_share?shareId=" + encodeURIComponent(m[1]));
+    if (r.status === 404) throw new Error("ce lien DIM n'existe pas ou a expiré");
+    if (!r.ok) throw new Error("DIM ne répond pas (" + r.status + ")");
+    return (await r.json()).loadout;
+  }
+  return JSON.parse(new URL(t).searchParams.get("loadout"));
+}
+async function dimToBuild(lo) {
+  const cls = CLASSN[lo.classType] || S.cls; const b = blank(cls);
+  b.name = (lo.name || "Build DIM").slice(0, 80); b.activity = "Autre";
+  const entries = (lo.equipped || []).map(it => ({ hash: +it.hash, plugs: Object.keys(it.socketOverrides || {}).sort((x, y) => x - y).map(k => +it.socketOverrides[k]) }));
+  await fillBuild(b, entries);
+  const P = lo.parameters || {};
+  if (P.exoticArmorHash > 0) { try { b.exoticArmor = known(P.exoticArmorHash, await def(P.exoticArmorHash)); } catch (e) {} }
+  const MS = [[/head/, "helmet"], [/arms/, "arms"], [/chest/, "chest"], [/legs/, "legs"], [/class/, "class"]];
+  const free = k => b.mods[k].findIndex(x => !x);
+  for (const h of P.mods || []) {
+    try {
+      const d = await def(h); const id = (d.plug || {}).plugCategoryIdentifier || ""; if (!/enhancements/.test(id)) continue;
+      let k = (MS.find(([re]) => re.test(id)) || [])[1];
+      if (!k || free(k) < 0) k = SLOTS.map(x => x[0]).find(x => free(x) >= 0); if (!k) break;
+      b.mods[k][free(k)] = known(h, d);
+    } catch (e) {}
+  }
+  for (const c of P.statConstraints || []) { const k = STATH[c.statHash]; const v = c.minStat != null ? c.minStat : c.minTier != null ? c.minTier * 10 : null; if (k && v != null) b.stats[k] = Math.min(200, v); }
+  b.notes = [lo.notes, "Importé depuis DIM."].filter(Boolean).join("\n");
+  return b;
+}
+async function importDim(t) {
+  setStatus("Lecture du build DIM…");
+  try { const b = await dimToBuild(await fetchDimLoadout(t)); S.builds.push(b); S.cls = b.cls; persist(b); renderAll(); openBuild(b.id); setStatus(`« ${b.name} » importé depuis DIM`); }
+  catch (e) { setStatus("Import DIM impossible : " + (e instanceof TypeError ? "DIM ou Bungie ne répond pas" : e.message)); }
+}
+function openDimImport() {
+  ask("Importer un build DIM", `<label for="dimu">Colle le lien de partage d'un loadout DIM</label><input id="dimu" placeholder="https://dim.gg/abc1234/Mon-build" style="width:100%">
+    <p class="hint">Dans DIM : ouvre le loadout, puis « Partager ». Les liens de loadouts trouvés sur Reddit, YouTube ou Discord marchent aussi.</p>`,
+    [["Annuler"], ["Importer", () => { const v = $("dimu").value; if (isDimLink(v)) importDim(v); else setStatus("Ce n'est pas un lien de loadout DIM"); }, true]]);
+}
 addEventListener("hashchange", importFromHash);
 
 // ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
