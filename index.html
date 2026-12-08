@@ -138,7 +138,7 @@ dialog::backdrop{background:#000a}
   <div class="pk-f" id="pk-free"><input id="pk-fv" placeholder="Autre (tape un nom)" aria-label="Autre nom"><button id="pk-ok">Valider</button></div>
   <div class="pk-b"><span id="pk-n"></span><button class="ghost" id="pk-clear">Retirer</button><button class="pri" id="pk-done">Terminé</button></div>
 </dialog>
-<dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt" style="margin:0"></h2><div id="dlgb"></div><div class="pk-b" id="dlga"></div></form></dialog>
+<dialog id="dlg"><form method="dialog" id="dlgf"><div class="pk-h"><h2 id="dlgt"></h2><button type="button" class="ghost x" id="dlgx" aria-label="Fermer" title="Fermer" onclick="this.closest('dialog').close()">✕</button></div><div id="dlgb"></div><div class="pk-b" id="dlga"></div></form></dialog>
 <script src="optim.js"></script>
 <script>
 {
