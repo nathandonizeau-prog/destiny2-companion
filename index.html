@@ -476,27 +476,43 @@ SUGG.forEach(s => { if (!s.exoticArmor || !Object.values(s.weapons).some(isExW))
 function suggVisible() { const q = S.q.toLowerCase(); return SUGG.filter(s => s.cls === S.cls && sOk(s) && (!S.fa || s.activity === S.fa) && (!q || JSON.stringify(s).toLowerCase().includes(q))); }
 // ---------- Builds faisables avec ton coffre (exotiques possédés, persos + coffre) ----------
 // Les armes légendaires d'accompagnement restent remplaçables : seules l'armure et l'arme exotiques comptent.
-let OWN = {}; try { OWN = JSON.parse(localStorage.getItem("d2own") || "{}"); } catch (e) {}
+try { localStorage.removeItem("d2own"); } catch (e) {} // ancien cache de l'analyse complète du coffre (abandonnée)
 const FIT = {};
 const nrm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "'").trim();
-async function scanOwned(prof) {
-  if (S.fitBusy) return; S.fitBusy = "Analyse de ton coffre…"; S.fitDone = false; renderSugg();
+// Requête Bungie avec délai maximal (une requête bloquée ne doit pas figer l'analyse).
+async function bgetT(path, ms = 15000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); const tk = getTok();
   try {
-    const items = allItems(prof); const hashes = new Set(items.map(x => x.it.itemHash >>> 0));
-    const gear = [...new Set(items.filter(x => { const k = BUCKET[x.it.bucketHash]; return k && k !== "subclass"; }).map(x => x.it.itemHash >>> 0))];
-    const todo = gear.filter(h => !OWN[h]); let done = 0, i = 0;
-    await Promise.all([...Array(8)].map(async () => { while (i < todo.length) { const h = todo[i++];
-      try { const d = await def(h); OWN[h] = [d.displayProperties.name || "", (d.inventory || {}).tierType === 6 ? 1 : 0]; } catch (e) { if (e instanceof TypeError) throw e; OWN[h] = ["", 0]; }
-      if (++done % 20 === 0) { S.fitBusy = `Analyse de ton coffre… ${done}/${todo.length}`; renderSugg(); } } }));
-    try { localStorage.setItem("d2own", JSON.stringify(OWN)); } catch (e) {}
-    const exo = new Set(gear.filter(h => OWN[h] && OWN[h][1]).map(h => nrm(OWN[h][0])));
+    const r = await fetch(BAPI + path, { signal: ac.signal, headers: Object.assign({ "X-API-Key": BUNGIE.apiKey }, tk ? { Authorization: "Bearer " + tk.access } : {}) });
+    const j = await r.json(); if (j.ErrorCode !== 1) throw new Error(j.Message || "Erreur Bungie"); return j.Response;
+  } finally { clearTimeout(t); }
+}
+// Possédé = dans un perso ou le coffre (inventaire déjà lu) OU débloqué dans les Collections (composant 800),
+// donc récupérable à tout moment. Seules ~70 exotiques des builds conseillés sont vérifiées : plus d'analyse de tout le coffre.
+let COLL = {}; try { COLL = JSON.parse(localStorage.getItem("d2coll") || "{}"); } catch (e) {}
+async function scanOwned(prof) {
+  if (S.fitBusy) return; S.fitBusy = "Lecture de tes exotiques…"; S.fitDone = false; S.fitErr = ""; renderSugg();
+  const guard = setTimeout(() => { if (S.fitBusy) { S.fitBusy = ""; S.fitErr = "Bungie ne répond pas : réessaie avec « Recharger mes personnages »."; renderSugg(); } }, 90000);
+  try {
+    const hashes = new Set(allItems(prof).map(x => x.it.itemHash >>> 0));
     const has = {}; const names = new Set(); const exW = n => isExW(n);
     for (const s of SUGG) { names.add(s.exoticArmor); Object.values(s.weapons).filter(exW).forEach(w => names.add(w)); }
-    for (const n of names) {
-      const h = D.h[n]; if (h && hashes.has(h >>> 0)) { has[n] = true; continue; }
-      let fr = h && IC["i:" + h] && IC["i:" + h].n; if (!fr && h) { try { fr = (await def(h)).displayProperties.name; } catch (e) {} }
-      has[n] = exo.has(nrm(n)) || (!!fr && exo.has(nrm(fr)));
+    const todo = [...names].map(n => D.h[n] >>> 0).filter(h => h && COLL[h] == null); let i = 0, done = 0;
+    await Promise.all([...Array(6)].map(async () => { while (i < todo.length) { const h = todo[i++];
+      try { const d = await bgetT(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/`); COLL[h] = d.collectibleHash || 0; } catch (e) { /* réessayé la prochaine fois */ }
+      if (++done % 10 === 0 && S.fitBusy) { S.fitBusy = `Lecture de tes exotiques… ${done}/${todo.length}`; renderSugg(); } } }));
+    try { localStorage.setItem("d2coll", JSON.stringify(COLL)); } catch (e) {}
+    let cst = {};
+    if (S.mid) {
+      S.fitBusy = "Lecture de tes Collections…"; renderSugg();
+      try {
+        const c = await bgetT(`/Destiny2/${S.mt}/Profile/${S.mid}/?components=800`, 20000);
+        cst = Object.assign({}, ((c.profileCollectibles || {}).data || {}).collectibles || {});
+        for (const ch of Object.values(((c.characterCollectibles || {}).data) || {})) for (const [k, v] of Object.entries(ch.collectibles || {})) if (!cst[k] || !(v.state & 1)) cst[k] = v;
+      } catch (e) { S.fitErr = "Collections illisibles : seuls tes persos et ton coffre sont pris en compte."; }
     }
+    const acquired = ch => ch && cst[ch] && !(cst[ch].state & 1);
+    for (const n of names) { const h = D.h[n] >>> 0; has[n] = !!h && (hashes.has(h) || acquired(COLL[h])); }
     const chars = new Set(Object.values(prof.characters.data).map(c => CLASSN[c.classType]));
     SUGG.forEach((s, idx) => {
       const miss = [];
@@ -514,12 +530,12 @@ async function scanOwned(prof) {
       s.own = !miss.length ? "pret" : miss.every(m => m.alt) ? "alt" : "manque";
     });
     S.fitDone = true;
-  } catch (e) { S.fitErr = e.message; }
-  S.fitBusy = ""; renderSugg(); paint();
+  } catch (e) { S.fitErr = "Analyse impossible : " + e.message; }
+  clearTimeout(guard); S.fitBusy = ""; renderSugg(); paint();
 }
 function fitHtml(i) {
   const f = FIT[i]; if (!f) return "";
-  if (!f.miss.length) return `<span class="fit ok">✓ Tu as les exotiques de ce build</span>`;
+  if (!f.miss.length) return `<span class="fit ok">✓ Tu as les exotiques de ce build (persos, coffre ou Collections)</span>`;
   return `<span class="fit">${f.miss.map(m => `Il te manque ${esc(frName(m.name))}${m.alt ? ` : prends plutôt <b>${esc(frName(m.alt))}</b>` : " (pas d'alternative dans les builds conseillés)"}`).join("<br>")}</span>`;
 }
 // Choix d'une exotique précise (armure ou arme) : liste déroulante, noms en français, avec le nombre de builds.
@@ -549,7 +565,7 @@ function renderSugg() {
     ${exoRow(base)}
     ${row("role", "Rôle", ["", ...ROLES], v => v || "Tous")}
     ${row("activity", "Activité", ["", ...SACT], v => esc(v || "Toutes"))}
-    ${S.fitDone ? row("own", "Mon coffre", ["", "pret", "alt"], v => ({ "": "Tous", pret: "✓ Prêts à monter", alt: "Avec une alternative" })[v]) : S.fitBusy ? `<div class="frow"><span>Mon coffre</span><span class="hint">${esc(S.fitBusy)}</span></div>` : getTok() ? "" : `<div class="frow"><span>Mon coffre</span><span class="hint">Connecte-toi avec Bungie pour voir les builds que tu peux monter avec tes exotiques.</span></div>`}
+    ${S.fitDone ? row("own", "Mon coffre", ["", "pret", "alt"], v => ({ "": "Tous", pret: "✓ Prêts à monter", alt: "Avec une alternative" })[v]) : S.fitBusy ? `<div class="frow"><span>Mon coffre</span><span class="hint">${esc(S.fitBusy)}</span></div>` : S.fitErr && !S.fitDone ? `<div class="frow"><span>Mon coffre</span><span class="hint koc">${esc(S.fitErr)}</span></div>` : getTok() ? "" : `<div class="frow"><span>Mon coffre</span><span class="hint">Connecte-toi avec Bungie pour voir les builds que tu peux monter avec tes exotiques.</span></div>`}
     ${S.sf.element || S.sf.role || S.sf.activity || S.sf.own || S.sf.exo ? `<button class="sm ghost" data-sfx>Effacer les filtres</button>` : ""}</div>`;
   const head = `<h2>Builds conseillés ${CLS[S.cls]} <small class="cnt">${l.length} sur ${base.length}</small></h2>`;
   if (!l.length) { $("sugg").innerHTML = head + filt + `<p class="hint">Aucun build conseillé avec ces filtres.</p>`; return; }
@@ -1249,7 +1265,7 @@ async function loadChars() {
   try {
     const m = await bget("/User/GetMembershipsForCurrentUser/", tok);
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
-    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305`, tok); S.prof = prof; S.mt = dm.membershipType; OPT.items = null; scanOwned(prof);
+    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305`, tok); S.prof = prof; S.mt = dm.membershipType; S.mid = dm.membershipId; OPT.items = null; scanOwned(prof);
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
     box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button><div class="arta" data-arta="${esc(c.characterId)}"></div></div>`).join("");
