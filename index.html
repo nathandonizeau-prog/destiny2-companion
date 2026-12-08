@@ -320,7 +320,7 @@ function sheet(b, statNote) {
   const it = (n, sub) => n ? `<div class="shi">${tile(n, "sm")}<div>${lb(n)}${sub ? `<small>${esc(sub)}</small>` : ""}</div></div>` : "";
   const sec = (t, body) => body ? `<section><h4>${t}</h4><div class="shl">${body}</div></section>` : "";
   const subn = (D.subclasses[b.cls][b.element] || {}).name || "";
-  const mods = SLOTS.map(([k, n]) => b.mods[k].filter(Boolean).map(m => it(m, n)).join("")).join("") + b.sets.filter(Boolean).map(x => it(x, "Bonus de set")).join("");
+  const mods = SLOTS.map(([k, n]) => b.mods[k].filter(Boolean).map(m => it(m, n)).join("")).join("");
   return `<div class="sh">
     <div class="shi">${subImg(b)}<div><b>${esc(CLS[b.cls])} · ${esc(EL[b.element][0])}</b><small>${esc(subn)} · ${esc(b.activity)}</small></div></div>
     ${sec("Super et capacités", it(b.super, "Super") + it(b.grenade, "Grenade") + it(b.melee, "Corps à corps") + it(b.classAbility, "Capacité de classe") + it(b.movement, "Saut"))}
@@ -329,11 +329,16 @@ function sheet(b, statNote) {
     ${sec("Armes", [["kinetic", "Cinétique"], ["energy", "Énergétique"], ["power", "Puissante"]].map(([k, n]) => it(b.weapons[k], n + (AMMO[b.weapons[k]] ? " · " + AMMON[AMMO[b.weapons[k]]] : ""))).join(""))}
     ${sec("Armure exotique", it(b.exoticArmor))}
     ${sec("Mods", mods)}
+    ${setSec(b)}
     ${(b.artifact || []).length ? `<section><h4>Artefact <small style="text-transform:none;letter-spacing:0">(à activer en jeu)</small></h4><div class="shl">${artList(b)}</div></section>` : ""}
     <section><h4>Stats${statNote ? ` <small style="text-transform:none;letter-spacing:0">(${esc(statNote)})</small>` : ""}</h4><div class="shst">${STATS.map(([k, n]) => `<span title="${n}"><img alt="" class="si" data-stat="${k}">${n}<b>${b.stats[k] || 0}</b></span>`).join("")}</div></section>
     ${b.notes ? `<section><h4>Notes</h4><p style="margin:0;white-space:pre-wrap">${esc(b.notes)}</p></section>` : ""}
     ${extLinks(b)}
   </div>`;
+}
+function setSec(b) {
+  const N = setNeed(b); const ks = Object.keys(N); if (!ks.length) return "";
+  return `<section><h4>Bonus d'ensemble d'armure</h4><div class="shl">${ks.map(n => `<div class="shi">${tile(n, "sm")}<div><b>${esc(setName(n))}</b> · ${N[n]} pièces<small>2 pièces : ${esc(setEff(n, 2))}</small>${N[n] >= 4 ? `<small>4 pièces : ${esc(setEff(n, 4))}</small>` : ""}</div></div>`).join("")}</div></section>`;
 }
 // Liens vers des builds équivalents sur d'autres sites (liens seulement, rien n'est recopié).
 // Formats vérifiés le 2026-12-08 : mobalytics.gg/destiny-2/builds/<classe>/<élément>, light.gg/db/fr/items/<hash>/.
@@ -363,7 +368,7 @@ function renderDrawer() {
   dr.innerHTML = `<div class="dr-h">${subImg(b)}<input id="f-name" data-f="name" value="${esc(b.name)}" aria-label="Nom du build"><button class="ghost x" data-close aria-label="Fermer">✕</button></div>
   <div class="dr-a"><select id="f-act" data-f="activity" aria-label="Activité">${ACT.map(a => `<option${a === b.activity ? " selected" : ""}>${a}</option>`).join("")}</select>
     <button class="sm" id="copy">Copier en texte</button><button class="sm" id="share">Partager (lien)</button><button class="sm" id="dup">Dupliquer</button><button class="sm ghost" id="del">Supprimer</button></div>
-  <div class="eq"><button class="pri sm" id="eqb">Équiper sur mon ${CLS[b.cls]}</button><span class="hint">Transfère les armes et l'armure, règle la sous-classe, puis pose les mods d'armure.</span><div id="eqr"></div></div>
+  <div class="eq"><button class="pri sm" id="eqb">Équiper sur mon ${CLS[b.cls]}</button><span class="hint">Va chercher les armes et 5 pièces d'armure (bonus d'ensemble compris) dans ton coffre et sur tes autres persos, même équipées, règle la sous-classe puis pose les mods.</span><div id="eqr"></div></div>
   <h3>Sous-classe</h3>
   <div class="els">${Object.keys(EL).map(k => `<button data-el="${k}" aria-pressed="${k === b.element}" title="${EL[k][0]}" style="--el:${EL[k][1]}">${subImg({ cls: b.cls, element: k }, "subsm")}<span>${EL[k][0]}</span></button>`).join("")}</div>
   <div class="slots">
@@ -383,7 +388,8 @@ function renderDrawer() {
   <div class="opt"><button class="sm" id="optb">Proposer une armure pour ces stats</button><div id="optr"></div></div>
   <h3>Mods</h3>
   <div class="mods">${SLOTS.map(([k, n]) => `<div class="mrow"><span>${n}</span>${[0, 1, 2].map(i => `<button class="fbtn" data-p="mod" data-k="${k}" data-i="${i}" title="${esc(b.mods[k][i] || "Choisir un mod")}">${tile(b.mods[k][i])}</button>`).join("")}</div>`).join("")}
-    <div class="mrow"><span>Bonus de set</span>${[0, 1].map(i => `<button class="fbtn" data-p="set" data-i="${i}" title="${esc(b.sets[i] || "Choisir un set")}">${tile(b.sets[i])}</button>`).join("")}</div></div>
+    <div class="mrow"><span>Ensemble</span>${[0, 1].map(i => `<button class="fbtn" data-p="set" data-i="${i}" title="${esc(b.sets[i] ? setName(setKey(b.sets[i])) : "Choisir un ensemble")}">${tile(b.sets[i])}</button>`).join("")}</div></div>
+  <p class="hint">${(() => { const N = setNeed(b); const k = Object.keys(N); return k.length ? "Visé : " + k.map(n => `${esc(setName(n))} ${N[n]} pièces`).join(" + ") + ". L'optimiseur et « Équiper » cherchent ces pièces dans ton coffre et sur tes persos." : "Un ensemble = bonus 4 pièces ; deux ensembles différents = 2 + 2."; })()}</p>
   <h3>Artefact <span class="mute">${(b.artifact || []).length} / 12</span></h3>
   <div class="artc">${(b.artifact || []).map(n => `<span class="chipa">${artIcon(n)}${esc(n)}</span>`).join("") || `<span class="none">Aucun perk d'artefact</span>`}<button class="sm" id="artb">Choisir</button></div>
   <p class="hint">Les perks d'artefact s'activent en jeu : Bungie ne permet pas de le faire depuis un site.</p>
@@ -413,6 +419,95 @@ const MODS = {
 const AMMO = {"Rose": "normal", "Calus Mini-Tool": "normal", "Ace of Spades": "normal", "The Last Word": "normal", "Thorn": "normal", "Quicksilver Storm": "normal", "Osteo Striga": "normal", "Cryosthesia 77K": "normal", "Final Warning": "normal", "Verglas Curve": "normal", "Riskrunner": "normal", "Graviton Lance": "normal", "Collective Obligation": "normal", "Polaris Lance": "normal", "Hard Light": "normal", "Centrifuse": "normal", "Sunshot": "normal", "Third Iteration": "normal", "Supremacy": "special", "Forbearance": "special", "Still Hunt": "special", "Bastion": "special", "Conditional Finality": "special", "Divinity": "special", "Coldheart": "special", "Prometheus Lens": "special", "Ager's Scepter": "special", "Hierarchy of Needs": "special", "Apex Predator": "heavy", "Praxic Blade": "heavy", "Legend of Acrius": "heavy", "Thunderlord": "heavy", "Gjallarhorn": "heavy", "Xenophage": "heavy", "Deterministic Chaos": "heavy", "Euphony": "heavy", "Winterbite": "heavy", "Sleeper Simulant": "heavy"};
 const AMMON = { normal: "Munitions normales", special: "Munitions spéciales", heavy: "Munitions lourdes" };
 const ROLES = ["DPS boss", "Nettoyage", "Soutien", "Survie", "JcJ"];
+// Bonus d'ensemble d'armure (Armor 3.0) : hash DestinyEquipableItemSetDefinition (paquet deepsight.gg) et effets résumés d'après light.gg (décembre 2026).
+// Les noms et descriptions français sont relus dans le manifeste Bungie à l'exécution quand c'est possible.
+const SETS = {
+"Aion Adapter": [894715166, "Les coups fatals au lance-roquettes ou lance-grenades réduisent les dégâts de zone subis", "Pendant ce temps, vos coups de mêlée libèrent une onde désorientante"],
+"Aion Renewal": [1223381128, "Après un coup fatal au lanceur, sprinter donne Accélération", "Sprinter en santé critique, suspendu ou ralenti donne aussi Accélération"],
+"Apostate's Blade": [1439803506, "Une exécution stocke de l'énergie qui soigne quand votre bouclier tombe", "Vos coups de mêlée brûlent sous Rayonnant, Restauration ou Soin"],
+"Atheon's Memory": [741162535, "Après un orbe ramassé, la rupture du bouclier soigne et libère une explosion", "Infliger des dégâts sous un bonus de sous-classe crée des orbes"],
+"Bushido": [1083114430, "Les coups fatals avec une arme tout juste sortie ou rechargée soignent", "Coups fataux à l'arc, au fusil à pompe ou à l'épée : réduction des dégâts subis"],
+"Circuit": [2032049849, "Bouger vite régénère la santé ; sprint chargé = Accélération", "Glisser sous Accélération électrocute les ennemis"],
+"CODA": [1490136267, "Coups fatals Lumière, Ténèbres ou cinétiques : énergie de grenade ou de mêlée", "Ajoute de l'énergie ; alterner Lumière et Ténèbres donne une résistance"],
+"Collective Psyche": [1007956300, "Ramasser des munitions accélère le changement d'arme", "Suspension, effilochage, rupture, Rayonnant et Restauration durent plus longtemps"],
+"Crota's Memory": [2620550053, "Coups fatals en mêlée : explosion de Serf maudit", "Rester en combat donne résistance au recul et aux dégâts"],
+"Cruel Electrum": [742845781, "Un allié tombé améliore votre arme principale", "Coups fatals à l'arme principale : invisible au radar"],
+"Crystocrene": [3090557911, "Après le combat, le coup fatal suivant donne munitions et un orbe", "Hors combat, gagnez lentement une armure de givre"],
+"Cyberserpent Null": [1790308978, "Sprinter accélère rechargement et maniement", "Coups fatals pendant ce temps : progression de munitions spéciales"],
+"Dark Age": [1658353742, "Coups de mêlée : cumuls d'Initiative (maniement, rechargement)", "La capacité de classe crée une aura de soin selon les cumuls"],
+"Deep Explorer": [1557540933, "Subir des dégâts accélère le rechargement", "Ranger l'arme soigne selon les cumuls perdus"],
+"Disaster Corps": [2947197258, "Recharger fusil auto, éclaireur ou arme de poing après un coup fatal soigne", "En santé critique, ces armes gagnent portée, stabilité, rechargement"],
+"Dreambane": [2250480800, "Coups fatals sur ennemis coriaces : Essence instable (grenade et mêlée)", "Avec l'Essence, dégâts et coups fatals soignent"],
+"Eutechnology": [2461275960, "Coups fatals Néant rapides : brèche du Néant", "Après une brèche, le coup fatal Néant suivant explose"],
+"Exodus Down": [3120219904, "La rupture du bouclier attire orbes et munitions proches", "Gagner ou perdre une charge d'armure soigne et réduit les dégâts"],
+"Ferropotent": [3734029045, "La régénération du bouclier donne résistance au recul et aux dégâts", "Réserves basses : les coups fatals rendent des munitions"],
+"First Ascent": [1625535837, "Coups fatals d'éléments différents : énergie de Transcendance", "Grenade en Transcendance : rend de l'énergie de grenade"],
+"Flain": [3656317458, "Subir des dégâts fait parfois apparaître un fileur", "Après rupture du bouclier, les fileurs vous soignent"],
+"Great Hunt": [673904900, "Coups fatals à la grenade : réduction des dégâts subis", "Coups fatals à la grenade : progression de munitions lourdes"],
+"Iron Battalion": [1777208707, "Arme principale : maniement, rechargement et dégâts contre les non-boss", "Coups fatals pendant la super : énergie de super rendue à la fin"],
+"Iron Panoply": [305966751, "Santé basse : stabilité et maniement des armes", "Rupture du bouclier : munitions, résistance au recul et aux dégâts"],
+"Kentarch 3": [640349758, "Alliés proches : maniement et rechargement", "Coups fatals à l'arme : énergie de mêlée pour vous et vos alliés proches"],
+"Last Discipline": [3252452908, "Coups fatals à l'arme principale : rechargement plus rapide", "Ramasser un orbe : progression de munitions spéciales"],
+"Legacy's Oath": [774717709, "Coups fatals en mêlée chargée : onde désorientante", "Rupture de bouclier ou super : micro-missiles à tête chercheuse"],
+"Luminopotent": [499993704, "Armes à fusion et à chaleur amplifiées : maniement, rechargement", "Coups fatals sur cibles électrocutées : traces ioniques"],
+"Lustrous": [3737690559, "Être soigné améliore les armes solaires", "Coups fatals solaires rapides : soin"],
+"New Demotic": [2132906400, "Après une glissade, l'arme principale résiste au recul", "Allié tombé ou relevé : maniement et visée"],
+"Nezarec's Nightmare": [2586994783, "Coups fatals sur cibles affaiblies : de plus en plus d'orbes", "Exécutions de cibles puissantes : Dévorer"],
+"Oryx's Memory": [305091568, "Coups fatals sur Gardiens et cibles puissantes : munitions", "Après un coup fatal puissant, la rupture du bouclier rend invisible"],
+"Pantheos Resplendent": [2386215115, "Ramasser des munitions donne des charges d'armure (santé)", "Dégâts soutenus sur un boss : bonus de dégâts des armes"],
+"Per Audacia": [2618364783, "Coups fatals à l'arme principale : mobilité, portée, maniement", "Mobilité, sprint et glissade améliorés"],
+"Promised": [2687807560, "Vaincre des cibles puissantes : résistance et dégâts des armes", "Les dégâts d'arme libèrent parfois une onde de résonance"],
+"Resonant Fury": [338646742, "Gros dégâts de mêlée : régénération de santé", "Les coups de mêlée se cumulent ; changer d'arme soigne"],
+"Reverie Dawn": [428813981, "Gros dégâts subis : Vœu de protection", "À la fin du vœu, vous êtes soigné"],
+"Sage Protector": [4222859846, "Coups d'épée : énergie de grenade et de classe", "Garde à l'épée : bonus de dégâts et de fente"],
+"Seventh Seraph": [222121557, "Coups fatals de zone ou solaires : charges Warmind", "Avec des charges, les coups fatals puissants déclenchent une explosion solaire"],
+"Shrewd Survivor": [2839368623, "Passer à une arme à chaleur, mitraillette ou canon à main : maniement et précision", "Coups fatals pendant ce temps : stats de ces armes améliorées"],
+"Smoke Jumper": [2751989785, "Ramasser un orbe réduit brièvement les dégâts subis", "Exécutions de cibles puissantes : munitions spéciales et santé"],
+"Spacewalk": [3639539903, "Arme principale : plus de dégâts contre les ennemis désorientés", "Les grenades libèrent une onde désorientante"],
+"Swordmaster": [2391762223, "La mêlée épuise les cibles (moins de dégâts)", "Garde à l'épée ou à la glaive : résistance aux dégâts"],
+"Taken King": [1624798568, "Exécuter ou relever lance un rituel qui augmente la stat Super", "Les orbes prolongent le rituel ; papillons d'Arc sur coups fatals de capacité"],
+"Techeun's Regalia": [1339137760, "Exécution : surbouclier et onde ralentissante", "Résistance aux dégâts cumulable ; exécutions accélèrent les capacités"],
+"Techsec": [239346083, "Gros dégâts cinétiques contre boucliers, véhicules et constructions", "Coups fatals puissants ou boucliers brisés au cinétique : onde désorientante"],
+"Thriving Survivor": [2151917545, "Coups fatals à la grenade : stabilité et rechargement des armes principales et à chaleur", "Plusieurs coups fatals : armes et grenade améliorées"],
+"Thunderhead": [3283637820, "Grenades ou missiles : résistance au corps à corps cumulable", "Coups fatals sur cibles effilochées : énergie de grenade ou munitions spéciales"],
+"TM Custom": [1523985791, "Ranger l'arme après un coup fatal puissant soigne et désoriente", "Arme tout juste sortie : dégâts de précision accrus"],
+"Triumphal Anthem": [50540439, "Glisser ramasse les munitions et accélère rechargement et maniement", "Les dégâts d'arme donnent une glissade renforcée avec résistance"],
+"Twofold Crown": [3259216565, "Ramasser des munitions soigne", "Coups fatals à l'arme principale : radar plus précis"],
+"Veritas": [2481896422, "Exécutions ou coups de mêlée chargée : ramassage élémentaire", "Exécutions de cibles puissantes : soin et papillons du Néant"],
+"Wayward Psyche": [2450108908, "Ramasser des munitions recharge l'arme spéciale rangée", "Après des dégâts de super, santé et bouclier se régénèrent en bougeant"],
+"Wild Anthem": [2258577662, "Rechargement plus rapide sur la moitié basse du chargeur", "Recharger donne maniement et résistance au recul"],
+"Wildwood": [2554324129, "Coups fatals de précision en visant : résistance aux dégâts", "Coups fatals de précision : rechargement, acquisition et dégâts"],
+"Yearning Echo": [1507061013, "Les ramassages réduisent les dégâts subis", "Les cumuls améliorent orbes, ramassages élémentaires et Enchevêtrements"],
+};
+const SETH = Object.fromEntries(Object.entries(SETS).map(([n, v]) => [v[0], n]));
+// Nom d'ensemble normalisé (anciens builds : « Accretion » était le bonus 2 pièces de Collective Psyche).
+function setKey(n) { if (!n) return ""; if (SETS[n]) return n; if (/^accretion$/i.test(n)) return "Collective Psyche"; const l = n.toLowerCase(); return Object.keys(SETS).find(k => k.toLowerCase() === l || (SFR[k] || {}).n && SFR[k].n.toLowerCase() === l) || n; }
+// Ensembles visés : un seul nom (ou deux fois le même) = 4 pièces ; deux noms différents = 2 + 2.
+function setNeed(b) { const a = (b.sets || []).map(setKey).filter(n => SETS[n]); const u = [...new Set(a)]; return u.length === 1 ? { [u[0]]: 4 } : Object.fromEntries(u.slice(0, 2).map(n => [n, 2])); }
+let SFR = {}; try { SFR = JSON.parse(localStorage.getItem("d2sets") || "{}"); } catch (e) {}
+// Noms et effets en français lus dans le manifeste (clé API seule), mis en cache.
+async function loadSetFr() {
+  if (!BUNGIE.apiKey || Object.keys(SFR).length >= Object.keys(SETS).length) return;
+  await Promise.all(Object.entries(SETS).filter(([n]) => !SFR[n]).map(async ([n, v]) => { try {
+    const d = await bget(`/Destiny2/Manifest/DestinyEquipableItemSetDefinition/${v[0]}/?lc=fr`); const o = { n: (d.displayProperties || {}).name || n, p: {} };
+    for (const sp of d.setPerks || []) { try { const pd = await bget(`/Destiny2/Manifest/DestinySandboxPerkDefinition/${sp.sandboxPerkHash >>> 0}/?lc=fr`); o.p[sp.requiredSetCount] = [pd.displayProperties.name, pd.displayProperties.description]; } catch (e) {} }
+    SFR[n] = o; } catch (e) {} }));
+  try { localStorage.setItem("d2sets", JSON.stringify(SFR)); } catch (e) {}
+  renderDrawer(); paint();
+}
+const setName = n => (SFR[n] && SFR[n].n) || n;
+const setEff = (n, k) => { const f = SFR[n] && SFR[n].p && SFR[n].p[k]; return f ? `${f[0]} : ${f[1]}` : (SETS[n] || [])[k === 2 ? 1 : 2] || ""; };
+// Ensemble conseillé par défaut pour les builds conseillés (choix de Claude, d'après les effets) : selon le rôle, la doctrine et le style.
+const SETEL = { void: "Eutechnology", strand: "Thunderhead", solar: "Seventh Seraph", stasis: "Crystocrene", arc: "Taken King", prismatic: "CODA" };
+function defSets(s) {
+  if (s.role === "JcJ") return ["Twofold Crown", "Last Discipline"];
+  if (s.role === "DPS boss") return ["Pantheos Resplendent", ""];
+  if (s.role === "Soutien") return ["Kentarch 3", ""];
+  if (s.role === "Survie") return ["Iron Panoply", ""];
+  if (/corps à corps|mêlée/i.test(s.name)) return ["Resonant Fury", ""];
+  return [SETEL[s.element] || "CODA", ""];
+}
+const STYLESET = { grenade: "Great Hunt", melee: "Resonant Fury", super: "Iron Battalion", class: "Dark Age" };
 // Règle de Nate : chaque build conseillé a une armure exotique ET une arme exotique en synergie (vérifié au démarrage, voir console).
 const SUGG = [
  { cls: "titan", name: "Ursa Furiosa, soutien DPS", role: "Soutien", activity: "Raid", element: "void", super: "Sentinel Shield", grenade: "Vortex Grenade", melee: "Shield Bash", classAbility: "Rally Barricade", movement: "Catapult Lift", aspects: ["Bastion", "Controlled Demolition"], fragments: ["Echo of Vigilance", "Echo of Persistence", "Echo of Starvation", "Echo of Harvest"], exoticArmor: "Ursa Furiosa", weapons: { kinetic: "Rose", energy: "Forbearance", power: "Praxic Blade" }, stats: PRI(["super", "class", "weapons", "grenade", "melee", "health"]), mods: { helmet: ["Super", "Void Siphon", "Hands on"], arms: ["Grenade", "Void Loader", "Grenade Kickstart"], chest: ["Health", "Void Resistance", "Concussive Dampener"], legs: ["Class", "Void Weapon Surge", "Recuperation"], class: ["Super", "Bomber", "Time Dilation"] }, notes: "Bloque les dégâts avec le bouclier de Sentinelle pour recharger le super, puis lance les charges de bouclier sur le boss en buffant l'équipe. Mods et armes d'accompagnement : suggestions de Claude, à adapter à ton coffre.", src: "https://mobalytics.gg/destiny-2/builds/titan/void/divide-ursa-dps", by: "Divide" },
@@ -472,6 +567,7 @@ const SUGG = [
  { cls: "warlock", name: "Arcaniste prismatique Getaway Artist", role: "Nettoyage", activity: "Contenu solo", element: "prismatic", super: "Stormtrance", grenade: "Storm Grenade", melee: "Arcane Needle", classAbility: "Healing Rift", movement: "Burst Glide", aspects: ["Bleak Watcher", "Feed the Void"], fragments: ["Facet of Purpose", "Facet of Courage", "Facet of Dawn", "Facet of Protection", "Facet of Hope"], exoticArmor: "Getaway Artist", weapons: { kinetic: "Supremacy", energy: "Riskrunner", power: "Apex Predator" }, stats: PRI(["grenade", "class", "health", "melee", "weapons", "super"]), mods: MODS.add, notes: "Getaway Artist transforme la grenade Arc en Âme d'arc surchargée ; Riskrunner profite des dégâts Arc reçus. Proposé par Claude, à adapter à ton coffre.", by: "" },
  { cls: "warlock", name: "Arcaniste prismatique Dawn Chorus (Song of Flame)", role: "DPS boss", activity: "Raid", element: "prismatic", super: "Song of Flame", grenade: "Healing Grenade", melee: "Incinerator Snap", classAbility: "Phoenix Dive", movement: "Burst Glide", aspects: ["Hellion", "Feed the Void"], fragments: ["Facet of Bravery", "Facet of Dawn", "Facet of Purpose", "Facet of Courage", "Facet of Ruin"], exoticArmor: "Dawn Chorus", weapons: { kinetic: "Rose", energy: "Forbearance", power: "Gjallarhorn" }, stats: PRI(["super", "weapons", "grenade", "class", "health", "melee"]), mods: MODS.dps, notes: "Song of Flame pour l'équipe, Hellion pour les dégâts continus sur le boss ; Gjallarhorn entre deux supers. Proposé par Claude, à adapter à ton coffre.", by: "" },
 ];
+SUGG.forEach(s => { if (!s.sets) s.sets = defSets(s); });
 SUGG.forEach(s => { if (!s.exoticArmor || !Object.values(s.weapons).some(isExW)) console.warn("Build conseillé sans exotique complet :", s.name);
   if (Object.values(s.weapons).map(w => AMMO[w]).sort().join() !== "heavy,normal,special") console.warn("Build conseillé sans munitions normale + spéciale + lourde :", s.name); });
 function suggVisible() { const q = S.q.toLowerCase(); return SUGG.filter(s => s.cls === S.cls && sOk(s) && (!S.fa || s.activity === S.fa) && (!q || JSON.stringify(s).toLowerCase().includes(q))); }
@@ -565,6 +661,7 @@ function wizBuild(o) {
   b.stats = PRI([o.style, ...order]);
   b.mods = JSON.parse(JSON.stringify(s.role === "JcJ" ? MODS.pvp : STYLEMODS[o.style]));
   if (o.activity) b.activity = o.activity;
+  if (s.role !== "JcJ" && STYLESET[o.style]) b.sets = [STYLESET[o.style], ""];
   const st = STYLES.find(x => x[0] === o.style)[1];
   b.name = `${EL[b.element][0]} · ${st} (d'après « ${s.name} »)`;
   b.notes = [s.notes, `Adapté par l'assistant : style ${st.toLowerCase()} (stats et mods orientés ${st.toLowerCase()})` + (alts.length ? `, alternatives de ton coffre : ${alts.join(", ")}` : "") + "."].filter(Boolean).join("\n");
@@ -672,14 +769,14 @@ function pickFor(btn) {
   if (p === "exoticArmor") return openPick({ title: "Armure exotique", list: D.exoticArmor[b.cls] || [], value: b.exoticArmor, free: true, onPick: v => { b.exoticArmor = v; changed(b); } });
   if (p === "weapon") { const sub = {}; D.exoticWeapons.forEach(w => sub[w.n] = w.t); return openPick({ title: "Arme " + ({ kinetic: "cinétique", energy: "énergétique", power: "lourde" })[i], list: D.exoticWeapons.map(w => w.n), sub, value: b.weapons[i], free: true, onPick: v => { b.weapons[i] = v; changed(b); } }); }
   if (p === "mod") { const k = btn.dataset.k; return openPick({ title: "Mod : " + SLOTS.find(s => s[0] === k)[1], list: (D.mods.general || []).concat(D.mods[k] || []), value: b.mods[k][+i], free: true, onPick: v => { b.mods[k][+i] = v; changed(b); } }); }
-  if (p === "set") return openPick({ title: "Bonus de set", list: D.mods.set || [], value: b.sets[+i], free: true, onPick: v => { b.sets[+i] = v; changed(b); } });
+  if (p === "set") return openPick({ title: "Ensemble d'armure (bonus 2 et 4 pièces)", list: Object.keys(SETS).sort(), value: setKey(b.sets[+i]), free: true, onPick: v => { b.sets[+i] = setKey(v); changed(b); } });
 }
 
 // ---------- Proposition d'armure selon les stats visées (façon optimiseur DIM) ----------
 const ARMB = { 3448274439: "helmet", 3551918588: "arms", 14239492: "chest", 20886954: "legs", 1585787867: "class" };
 const MODN = { weapons: "Weapons", health: "Health", class: "Class", grenade: "Grenade", super: "Super", melee: "Melee" };
 const STATK = STATS.map(s => s[0]);
-let ADEF = {}; try { ADEF = JSON.parse(localStorage.getItem("d2adefs") || "{}"); } catch (e) {}
+let ADEF = {}; try { ADEF = JSON.parse(localStorage.getItem("d2adefs2") || "{}"); } catch (e) {}
 let PMOD = {}; try { PMOD = JSON.parse(localStorage.getItem("d2pmods") || "{}"); } catch (e) {}
 const OPT = {};
 const safeIcon = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
@@ -702,7 +799,7 @@ async function armorItems(prog) {
   const work = async () => {
     while (todo.length) {
       const h = todo.pop();
-      try { const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`); ADEF[h] = { n: d.displayProperties.name, i: d.displayProperties.icon || "", c: d.classType, x: (d.inventory || {}).tierType === 6 ? 1 : 0, b: (d.inventory || {}).bucketTypeHash }; }
+      try { const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`); ADEF[h] = { n: d.displayProperties.name, i: d.displayProperties.icon || "", c: d.classType, x: (d.inventory || {}).tierType === 6 ? 1 : 0, b: (d.inventory || {}).bucketTypeHash, s: ((d.equippingBlock || {}).equipableItemSetHash >>> 0) || 0 }; }
       catch (e) { if (e instanceof TypeError) throw e; ADEF[h] = { c: -1 }; }
       prog(++done, total);
     }
@@ -716,12 +813,12 @@ async function armorItems(prog) {
     }
   };
   await Promise.all([1, 2, 3, 4, 5, 6].map(work));
-  try { localStorage.setItem("d2adefs", JSON.stringify(ADEF)); localStorage.setItem("d2pmods", JSON.stringify(PMOD)); } catch (e) {}
+  try { localStorage.setItem("d2adefs2", JSON.stringify(ADEF)); localStorage.setItem("d2pmods", JSON.stringify(PMOD)); } catch (e) {}
   return arm.map(([it, loc]) => {
     const d = ADEF[it.itemHash >>> 0] || {}; const st = stats[it.itemInstanceId].stats; const v = {};
     for (const [h, k] of Object.entries(STATH)) v[k] = (st[h] || {}).value || 0;
     for (const p of plugsOf(it)) for (const [k, n] of Object.entries(PMOD[p] || {})) v[k] = Math.max(0, v[k] - n);
-    return { id: it.itemInstanceId, h: it.itemHash >>> 0, n: d.n || "?", i: d.i, c: d.c, x: d.x, slot: ARMB[d.b], loc, v };
+    return { id: it.itemInstanceId, h: it.itemHash >>> 0, n: d.n || "?", i: d.i, c: d.c, x: d.x, s: d.s || 0, slot: ARMB[d.b], loc, v };
   }).filter(a => a.slot);
 }
 function frName(n) { const h = D.h[n]; const x = h && IC["i:" + h]; return x && x.n ? x.n : n; }
@@ -730,7 +827,14 @@ function optimize(b, items) {
   const want = b.exoticArmor; const wantFr = want && frName(want);
   const isWanted = a => a.n === want || a.n === wantFr || D.h[want] === a.h;
   const mine = items.filter(a => (a.c === CLASSN.indexOf(b.cls) || a.c === 3) && (!a.x || !want || isWanted(a)));
-  const r = ArmorOpt.optimize(T, mine, { keys: STATK, slots: Object.values(ARMB), exotic: want ? "need" : "any" });
+  // Ensembles : on vise le bonus demandé ; si le coffre n'a pas assez de pièces, on descend à 2 pièces, puis sans ensemble.
+  const N = setNeed(b); const NH = {}; for (const [n, k] of Object.entries(N)) NH[SETS[n][0]] = k;
+  const tries = [NH]; const hs = Object.keys(NH);
+  if (hs.some(h => NH[h] > 2)) tries.push(Object.fromEntries(hs.map(h => [h, 2])));
+  if (hs.length > 1) for (const h of hs) tries.push({ [h]: 2 });
+  if (hs.length) tries.push({});
+  let r;
+  for (const t of tries) { r = ArmorOpt.optimize(T, mine, { keys: STATK, slots: Object.values(ARMB), exotic: want ? "need" : "any", sets: t }); if (!r.err || r.err !== "none" || !Object.keys(t).length) { r.want = N; r.got = t; break; } }
   if (r.err === "noexo") return { err: `Je ne trouve pas « ${wantFr} » dans ton armure.` };
   if (r.err === "noslot") return { err: "Il manque une pièce d'armure dans au moins un emplacement." };
   if (r.err) return { err: "Aucune combinaison trouvée." };
@@ -748,11 +852,19 @@ async function runOpt(b) {
     if (r.err) { box.innerHTML = `<p class="warn">${esc(r.err)}</p>`; return; }
     const pos = { helmet: 0, arms: 1, chest: 2, legs: 3, class: 4 };
     const combo = r.combo.slice().sort((p, q) => pos[p.slot] - pos[q.slot]);
-    box.innerHTML = `<div class="optc">${combo.map(a => `<div class="oi"><span class="t xl${a.x ? " ex" : ""}">${safeIcon(a.i) ? `<img alt="" src="${safeIcon(a.i)}">` : ""}<i>${esc(abbr(a.n))}</i></span><div><b>${esc(a.n)}</b><small>${esc(SLOTS.find(s => s[0] === a.slot)[1])} · ${esc(a.loc)}</small></div></div>`).join("")}</div>
+    box.innerHTML = `<div class="optc">${combo.map(a => `<div class="oi"><span class="t xl${a.x ? " ex" : ""}">${safeIcon(a.i) ? `<img alt="" src="${safeIcon(a.i)}">` : ""}<i>${esc(abbr(a.n))}</i></span><div><b>${esc(a.n)}</b><small>${esc(SLOTS.find(s => s[0] === a.slot)[1])} · ${esc(a.loc)}${SETH[a.s] ? " · " + esc(setName(SETH[a.s])) : ""}</small></div></div>`).join("")}</div>
       <table class="ot"><thead><tr><th>Stat</th><th>Visé</th><th>Armure</th><th>+ mods</th></tr></thead><tbody>${STATS.map(([k, n]) => `<tr><td>${n}</td><td>${b.stats[k] || 0}</td><td>${r.base[k]}</td><td class="${r.tot[k] >= (b.stats[k] || 0) ? "okc" : "koc"}">${r.tot[k]}</td></tr>`).join("")}</tbody></table>
+      ${setOptHtml(r)}
       <p class="hint">Mods de stat conseillés : ${r.mods.length ? r.mods.map(k => STATS.find(s => s[0] === k)[1] + " +10").join(", ") : "aucun"}. ${r.miss ? `Il manque encore ${r.miss} points au total.` : "Toutes les stats visées sont atteintes."}</p>
       <button class="sm pri" id="opta">Appliquer au build (exotique et mods)</button>`;
   } catch (e) { box.innerHTML = `<p class="warn">${esc(e instanceof TypeError ? "Bungie ne répond pas. Réessaie dans un instant." : e.message)}</p>`; }
+}
+// Bonus d'ensemble obtenus par la combinaison (comptés sur toutes les pièces, même hors ensemble visé).
+function setOptHtml(r) {
+  const c = {}; for (const a of r.combo) if (SETH[a.s]) c[SETH[a.s]] = (c[SETH[a.s]] || 0) + 1;
+  const got = Object.entries(c).filter(([, k]) => k >= 2).map(([n, k]) => `<b>${esc(setName(n))}</b> ${k >= 4 ? "4 pièces" : "2 pièces"}`);
+  const want = Object.entries(r.want || {}); const short = want.filter(([n, k]) => (c[n] || 0) < k);
+  return `<p class="hint">Bonus d'ensemble : ${got.length ? got.join(", ") : "aucun"}.${short.length ? ` <span class="koc">Pas assez de pièces dans ton coffre et sur tes persos pour ${short.map(([n, k]) => `${esc(setName(n))} (${k} voulues, ${c[n] || 0} retenue${(c[n] || 0) > 1 ? "s" : ""})`).join(", ")} : voici la meilleure armure possible.</span>` : ""}</p>`;
 }
 function applyOpt(b) {
   const L = OPT.last; if (!L || L.id !== b.id || L.r.err) return;
@@ -826,9 +938,11 @@ function allItems(prof) {
   return out;
 }
 const sameName = (defName, n) => { if (!defName || !n) return false; const a = defName.toLowerCase(); return a === n.toLowerCase() || a === frName(n).toLowerCase(); };
-async function findByName(prof, n, filter) {
+// Ordre de préférence : déjà sur le perso, coffre, autre perso (rangé), autre perso (équipé).
+const PREF = cid => x => x.owner === cid ? 0 : !x.owner ? 1 : !x.equipped ? 2 : 3;
+async function findByName(prof, n, filter, cid) {
   if (!n) return null;
-  const items = allItems(prof); const h = D.h[n];
+  const pr = PREF(cid); const items = allItems(prof).sort((a, b) => pr(a) - pr(b)); const h = D.h[n];
   let hit = items.find(x => (x.it.itemHash >>> 0) === h && (!filter || filter(x)));
   if (hit) return hit;
   // Repli : comparer les noms (une même arme existe sous plusieurs hashes).
@@ -840,12 +954,51 @@ async function findByName(prof, n, filter) {
   }
   return null;
 }
-async function moveTo(x, cid, mt, log) {
+// Déplacements tenus à jour localement (prof modifié au fil des transferts) pour enchaîner sans relire le profil.
+const VAULT = 138197802;
+const invOf = (prof, cid) => ((((prof.characterInventories || {}).data || {})[cid]) || { items: [] }).items;
+const eqOf = (prof, cid) => ((((prof.characterEquipment || {}).data || {})[cid]) || { items: [] }).items;
+const vaultOf = prof => (((prof.profileInventory || {}).data) || { items: [] }).items;
+const pull = (arr, it) => { const i = arr.indexOf(it); if (i >= 0) arr.splice(i, 1); };
+async function bucketOf(it) { const d = await def(it.itemHash); return ((d.inventory || {}).bucketTypeHash) >>> 0; }
+async function isExo(it) { const d = await def(it.itemHash); return (d.inventory || {}).tierType === 6; }
+async function toVault(prof, it, from, mt) {
+  await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: it.itemHash, stackSize: 1, transferToVault: true, itemId: it.itemInstanceId, characterId: from, membershipType: mt });
+  pull(invOf(prof, from), it); it.bucketHash = VAULT; vaultOf(prof).push(it); await sleep(250);
+}
+// Fait de la place sur le perso : 9 objets rangés au plus par emplacement. Envoie au coffre un objet qui ne sert pas au build.
+async function makeRoom(prof, cid, bucket, keep, mt, log) {
+  const inv = invOf(prof, cid).filter(it => (it.bucketHash >>> 0) === bucket);
+  if (inv.length < 9) return;
+  const out = inv.find(it => !keep.has(it.itemInstanceId)); if (!out) throw new Error("emplacement plein sur le personnage");
+  await toVault(prof, out, cid, mt); log(`Place faite : ${(await def(out.itemHash)).displayProperties.name} rangé au coffre.`);
+}
+// Retire un objet équipé sur un autre perso en équipant à sa place un objet du même emplacement (non exotique si possible).
+async function unequipElsewhere(prof, x, keep, mt, log) {
+  const b = await bucketOf(x.it);
+  let subs = invOf(prof, x.owner).filter(it => (it.bucketHash >>> 0) === b && !keep.has(it.itemInstanceId));
+  if (!subs.length) { // rien de rangé sur ce perso : on prend une pièce du coffre de la même classe
+    for (const it of vaultOf(prof)) { if (keep.has(it.itemInstanceId) || (await bucketOf(it)) !== b) continue; const d = await def(it.itemHash); const oc = prof.characters.data[x.owner].classType; if (d.classType !== 3 && d.classType !== oc) continue;
+      await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: it.itemHash, stackSize: 1, transferToVault: false, itemId: it.itemInstanceId, characterId: x.owner, membershipType: mt });
+      pull(vaultOf(prof), it); it.bucketHash = b; invOf(prof, x.owner).push(it); subs = [it]; await sleep(250); break; }
+  }
+  let sub = null; for (const it of subs) if (!(await isExo(it))) { sub = it; break; } sub = sub || subs[0];
+  if (!sub) throw new Error("équipé sur un autre personnage, sans rien pour le remplacer");
+  await bpost("/Destiny2/Actions/Items/EquipItem/", { itemId: sub.itemInstanceId, characterId: x.owner, membershipType: mt });
+  pull(invOf(prof, x.owner), sub); eqOf(prof, x.owner).push(sub); pull(eqOf(prof, x.owner), x.it); x.it.bucketHash = b; invOf(prof, x.owner).push(x.it);
+  x.equipped = false; await sleep(250);
+  log(`${(await def(x.it.itemHash)).displayProperties.name} retiré de ton autre personnage.`);
+}
+async function moveTo(x, cid, mt, log, prof, keep) {
   if (x.owner === cid) return;
-  if (x.equipped && x.owner) throw new Error("objet équipé sur un autre personnage");
-  if (x.owner) { await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: x.it.itemHash, stackSize: 1, transferToVault: true, itemId: x.it.itemInstanceId, characterId: x.owner, membershipType: mt }); await sleep(250); }
+  prof = prof || S.prof; keep = keep || new Set();
+  if (x.equipped && x.owner) await unequipElsewhere(prof, x, keep, mt, log);
+  if (x.owner) await toVault(prof, x.it, x.owner, mt);
+  const b = await bucketOf(x.it);
+  await makeRoom(prof, cid, b, keep, mt, log);
   await bpost("/Destiny2/Actions/Items/TransferItem/", { itemReferenceHash: x.it.itemHash, stackSize: 1, transferToVault: false, itemId: x.it.itemInstanceId, characterId: cid, membershipType: mt });
-  x.owner = cid; await sleep(250);
+  pull(vaultOf(prof), x.it); x.it.bucketHash = b; invOf(prof, cid).push(x.it);
+  x.owner = cid; x.equipped = false; await sleep(250);
 }
 // Prises disponibles pour une prise de sous-classe : jeux de prises du profil / du personnage, ou prises réutilisables.
 function socketPlugs(prof, cid, iid, sdef, idx) {
@@ -950,30 +1103,48 @@ async function equipBuild(b) {
     const chars = Object.values(prof.characters.data).filter(c => CLASSN[c.classType] === b.cls).sort((p, q) => new Date(q.dateLastPlayed) - new Date(p.dateLastPlayed));
     if (!chars.length) throw new Error(`Tu n'as pas de ${CLS[b.cls]}.`);
     const cid = chars[0].characterId;
-    const toEquip = [];
+    const toEquip = []; const keep = new Set(); const items = allItems(prof);
+    const fail = (n, e) => { if (e.scope) throw e; log(`${n} : ${e instanceof TypeError ? "Bungie ne répond pas" : e.message}.`, true); };
+    // 1. Choix des objets : armes par nom, armure par l'optimiseur (coffre + tous les persos, ensemble visé compris).
+    const wx = [];
     for (const k of ["kinetic", "energy", "power"]) {
       const n = b.weapons[k]; if (!n) continue;
-      const x = await findByName(prof, n, y => !(y.equipped && y.owner && y.owner !== cid));
-      if (!x) { log(`Arme « ${frName(n)} » introuvable.`, true); continue; }
-      await moveTo(x, cid, mt, log); toEquip.push(x); log(`${frName(n)} prête.`);
+      const x = await findByName(prof, n, y => !keep.has(y.it.itemInstanceId), cid);
+      if (!x) { log(`Arme « ${frName(n)} » introuvable sur ton compte.`, true); continue; }
+      keep.add(x.it.itemInstanceId); wx.push([x, frName(n), isExW(n)]);
     }
-    const opt = OPT.last && OPT.last.id === b.id && !OPT.last.r.err ? OPT.last.r.combo : null;
+    let ax = [];
+    let opt = OPT.last && OPT.last.id === b.id && !OPT.last.r.err ? OPT.last.r : null;
+    if (!opt) {
+      log("Choix des 5 pièces d'armure dans ton coffre et sur tes persos…");
+      try { OPT.items = await armorItems(() => {}); const r = optimize(b, OPT.items); if (!r.err) opt = r; else log(r.err, true); } catch (e) { fail("Armure", e); }
+    }
     if (opt) {
-      for (const a of opt) { const x = allItems(prof).find(y => y.it.itemInstanceId === a.id); if (!x) continue; if (x.equipped && x.owner && x.owner !== cid) { log(`${a.n} est équipé sur un autre personnage.`, true); continue; } await moveTo(x, cid, mt, log); toEquip.push(x); }
-      log("Armure proposée prête (5 pièces).");
+      for (const a of opt.combo) { const x = items.find(y => y.it.itemInstanceId === a.id); if (x) { keep.add(a.id); ax.push([x, a.n, !!a.x]); } }
+      const c = {}; for (const a of opt.combo) if (SETH[a.s]) c[SETH[a.s]] = (c[SETH[a.s]] || 0) + 1;
+      const got = Object.entries(c).filter(([, k]) => k >= 2).map(([n, k]) => `${setName(n)} ${k >= 4 ? 4 : 2} pièces`);
+      log(`Armure choisie : ${opt.combo.map(a => a.n).join(", ")}.` + (got.length ? ` Bonus d'ensemble : ${got.join(", ")}.` : " Aucun bonus d'ensemble possible avec ton armure."), !got.length && Object.keys(setNeed(b)).length > 0);
     } else if (b.exoticArmor) {
-      const x = await findByName(prof, b.exoticArmor, y => !(y.equipped && y.owner && y.owner !== cid));
-      if (x) { await moveTo(x, cid, mt, log); toEquip.push(x); log(`${frName(b.exoticArmor)} prêt.`); } else log(`Exotique « ${frName(b.exoticArmor)} » introuvable.`, true);
+      const x = await findByName(prof, b.exoticArmor, null, cid);
+      if (x) { keep.add(x.it.itemInstanceId); ax.push([x, frName(b.exoticArmor), true]); } else log(`Exotique « ${frName(b.exoticArmor)} » introuvable.`, true);
     }
+    // 2. Transferts (vers le coffre puis le perso ; retire d'un autre perso si besoin ; fait de la place).
+    for (const [x, n, ex] of wx.concat(ax)) {
+      const from = x.owner === cid ? "" : !x.owner ? " (coffre)" : ` (${CLS[CLASSN[prof.characters.data[x.owner].classType]] || "autre perso"})`;
+      try { await moveTo(x, cid, mt, log, prof, keep); toEquip.push([x, ex]); log(`${n} prêt${from}.`); } catch (e) { fail(n, e); }
+    }
+    // 3. Équipement : les légendaires d'abord, puis les exotiques (sinon l'ancienne exotique bloque la nouvelle).
+    toEquip.sort((p, q) => p[1] - q[1]);
     if (toEquip.length) {
-      const r = await bpost("/Destiny2/Actions/Items/EquipItems/", { itemIds: toEquip.map(x => x.it.itemInstanceId), characterId: cid, membershipType: mt });
-      const bad = ((r && r.equipResults) || []).filter(e => e.equipStatus !== 1).length;
-      log(bad ? `${toEquip.length - bad} objet(s) équipé(s), ${bad} refusé(s) (exotique en double, niveau ou activité en cours).` : `${toEquip.length} objet(s) équipé(s).`, !!bad);
+      const r = await bpost("/Destiny2/Actions/Items/EquipItems/", { itemIds: toEquip.map(([x]) => x.it.itemInstanceId), characterId: cid, membershipType: mt });
+      const ko = ((r && r.equipResults) || []).filter(e => e.equipStatus !== 1);
+      const names = []; for (const e of ko) { const t = toEquip.find(([x]) => x.it.itemInstanceId === e.itemInstanceId); if (t) names.push((await def(t[0].it.itemHash)).displayProperties.name); }
+      log(ko.length ? `${toEquip.length - ko.length} objet(s) équipé(s). Refusé(s) : ${names.join(", ") || ko.length} (deux exotiques, en activité ou niveau trop bas ; il reste dans ton inventaire).` : `${toEquip.length} objet(s) équipé(s).`, !!ko.length);
     }
     await setSubclass(prof, b, cid, mt, log);
     try { await applyMods(b, cid, mt, log); } catch (e) { if (e.scope) throw e; log("Mods d'armure : " + (e instanceof TypeError ? "Bungie ne répond pas." : e.message), true); }
     if ((b.artifact || []).length) { const act = artActive(cid); const todo = b.artifact.filter(n => !act.has(normA(n))); log(todo.length ? `Artefact à activer en jeu (impossible depuis un site) : ${todo.join(", ")}.` : "Perks d'artefact du build déjà actifs.", !!todo.length); }
-    log("Terminé.");
+    log("Terminé."); OPT.items = null; OPT.last = null;
   } catch (e) {
     if (e.scope) log("Bungie refuse : l'appli n'a pas le droit de déplacer ou d'équiper. Coche « Move or equip Destiny gear » dans ton appli Bungie, puis déconnecte-toi et reconnecte-toi ici.", true);
     else log(e instanceof TypeError ? "Bungie ne répond pas. Réessaie dans un instant." : e.message, true);
@@ -1355,6 +1526,7 @@ S.builds = Array.isArray(loc) && loc.length ? loc : examples();
 setStatus(Array.isArray(loc) && loc.length ? "Builds enregistrés sur cet appareil" : "Exemples affichés : crée ton premier build");
 renderAll(); renderBungie();
 oauthReturn().then(renderBungie).catch(() => {});
+loadSetFr().catch(() => {});
 connectStore();
 importFromHash();
 // Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)

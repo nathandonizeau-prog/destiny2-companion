@@ -14,3 +14,9 @@ for(let s=1;s<=N;s++){seed=s*31;const it=gen(9,2);const T=Object.fromEntries(key
  if(r.combo.filter(a=>a.x).length>1)console.log("2 exotiques",s);}
 console.log(`écarts avec la brute: ${bad}/${N}, non déterministe: ${nondet}/${N}`);
 
+// Bonus d'ensemble : la recherche avec contrainte doit égaler la brute filtrée sur les combinaisons qui ont assez de pièces de l'ensemble.
+function bruteSet(T,items,NS){let best=-Infinity;const tot={};keys.forEach(k=>tot[k]=0);const c=[];const rec=(i,ex)=>{if(i==5){const ok=Object.keys(NS).every(h=>c.filter(a=>String(a.s)===h).length>=NS[h]);if(!ok)return;const p=O.plan(T,keys,tot,5);best=Math.max(best,O.score(T,keys,p.t).s);return}for(const a of items.filter(a=>a.slot==slots[i])){if(a.x&&ex)continue;keys.forEach(k=>tot[k]+=a.v[k]);c.push(a);rec(i+1,ex||a.x);c.pop();keys.forEach(k=>tot[k]-=a.v[k])}};rec(0,0);return best}
+let sbad=0;for(let s=1;s<=40;s++){seed=s*77;const it=gen(7,1);it.forEach(a=>{if(!a.x)a.s=rnd()<.3?111:rnd()<.3?222:333});const T=Object.fromEntries(keys.map((k,i)=>[k,TG[s%6][i]]));
+ const NS=s%2?{111:4}:{111:2,222:2};const r=O.optimize(T,it,{keys,slots,exotic:"any",sets:NS});const b=bruteSet(T,it,NS);
+ if((r.err?-Infinity:r.score)!==b){sbad++;console.log("SET MISMATCH",s,r.score,b)}}
+console.log(`ensembles : écarts avec la brute ${sbad}/40`);
