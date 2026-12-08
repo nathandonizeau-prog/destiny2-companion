@@ -93,7 +93,7 @@ main{padding:14px max(3vw,14px) 60px}
 .artc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chipa{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px;font-size:13px}.chipa .ic,.arta .ic{width:24px;height:24px;border-radius:4px}.arta{margin-top:6px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.arta small{color:var(--mute)}.artp{display:grid;gap:4px;max-height:50vh;overflow:auto}.artp label{display:flex;gap:8px;align-items:center}.artp .ic{width:28px;height:28px}
 .xg{display:grid;gap:6px;margin-top:8px}.xg .hint{margin:0 0 8px}
 .warn{color:#fdba74;font-size:13px;margin:6px 0 0}.hint{color:var(--mute);font-size:13px;margin:6px 0 0}.mute{color:var(--mute);font-weight:500}
-.fit{display:block;width:100%;font-size:13px;color:#fdba74}.fit.ok{color:#7ee2a0}.fit b{color:var(--ink)}.wz{display:grid;gap:12px;margin-top:8px}.wz b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}.wzc{display:flex;flex-wrap:wrap;gap:6px}.wzr{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:16px;font-size:14px;cursor:pointer}.wzr:has(input:checked){background:var(--ink);color:#0b0c10}.wzr input{margin:0}.ext{margin:0;padding-left:18px;font-size:14px;line-height:1.7}.ext a{color:var(--ink)}.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
+.fit{display:block;width:100%;font-size:13px;color:#fdba74}.fit.ok{color:#7ee2a0}.fit b{color:var(--ink)}.wz{display:grid;gap:12px;margin-top:8px}.wz b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}.wzc{display:flex;flex-wrap:wrap;gap:6px}.wzr{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:16px;font-size:14px;cursor:pointer}.wzr:has(input:checked){background:var(--ink);color:#0b0c10}.wzr input{margin:0}.fab{position:fixed;right:22px;bottom:22px;z-index:40;width:62px;height:62px;border-radius:50%;padding:0;font:600 38px/1 "Barlow";background:#f47b20;color:#0b0c10;border:0;box-shadow:0 6px 18px #0009;cursor:pointer}.fab:hover{filter:brightness(1.1)}.fab:focus-visible{outline:3px solid #fff;outline-offset:3px}body:has(#drawer[aria-hidden=false]) .fab{display:none}.ext{margin:0;padding-left:18px;font-size:14px;line-height:1.7}.ext a{color:var(--ink)}.sh{display:grid;gap:12px;margin-top:10px}.sh h4{margin:0 0 6px;font:600 13px "Barlow";text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.shl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 12px}.shi{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.shi small{display:block;color:var(--mute);font-size:12px}.shst{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.shst span{display:grid;justify-items:center;gap:2px;background:#ffffff08;border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12px;color:var(--mute)}.shst b{font:700 20px "Barlow Condensed";color:var(--ink)}.shst .si{width:22px;height:22px}.lo .view{margin-left:auto;min-height:32px;padding:3px 10px;font-size:13px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:16px;width:min(720px,94vw);max-height:86vh}
 dialog::backdrop{background:#000a}
 .pk-h{display:flex;gap:8px;align-items:center}.pk-h h2{margin:0;font-size:24px;flex:1}
@@ -118,7 +118,7 @@ dialog::backdrop{background:#000a}
   <input id="q" type="search" placeholder="Rechercher un build, un exotique…" aria-label="Rechercher">
   <select id="fa" aria-label="Activité"></select>
   <span class="grow"></span>
-  <button class="pri" id="new">Nouveau build</button><button id="wiz">Créer selon mes préférences</button>
+  <button class="pri" id="new">Nouveau build</button><button id="wiz">+ Créer selon mes préférences</button>
   <button id="hbung" hidden>Se connecter avec Bungie</button>
 </div>
 <div id="status">Chargement…</div>
@@ -130,6 +130,7 @@ dialog::backdrop{background:#000a}
   <section id="vaultsec" class="vsec"><h2>Nettoyage du coffre</h2><p class="hint">Repère les armes en double sans god roll et les armures battues par une autre pièce du même set. Rien n'est démantelé : c'est une liste à vérifier en jeu.</p><button class="pri" id="vault-go">Analyser mon coffre</button><div id="vault"></div></section>
   <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button><button class="sm ghost" id="impdim">Importer un build DIM</button></div>
 </main>
+<button id="wizfab" class="fab" title="Créer un build selon mes préférences" aria-label="Créer un build selon mes préférences">+</button>
 <aside id="drawer" aria-label="Éditeur de build" aria-hidden="true"></aside>
 <dialog id="pick"><div class="pk-h"><h2 id="pk-t"></h2><button class="ghost x" id="pk-x" aria-label="Fermer">✕</button></div>
   <input id="pk-q" type="search" placeholder="Filtrer…" aria-label="Filtrer">
@@ -1003,6 +1004,7 @@ $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(
 $("fa").addEventListener("change", e => { S.fa = e.target.value; refresh(); });
 $("new").addEventListener("click", newBuild);
 $("wiz").addEventListener("click", openWizard);
+$("wizfab").addEventListener("click", openWizard);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.cur && !$("pick").open && !$("dlg").open) { S.cur = null; renderDrawer(); } });
 $("drawer").addEventListener("click", e => {
   const b = curB(); if (!b) return; const t = e.target;
