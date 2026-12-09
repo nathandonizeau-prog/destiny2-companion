@@ -143,6 +143,7 @@ footer a{color:var(--sup)}
 <footer>
   <p>Destiny 2 ne reçoit plus de nouveau contenu depuis la mise à jour « Monument of Triumph » du 9 juin 2026 : la liste ci-dessous est donc complète. Le reset hebdomadaire a lieu le mardi à 18 h (heure de Paris). Chaque fiche donne le nom anglais puis le nom français du jeu ; les noms des rencontres et certains termes de mécanique restent en anglais, comme dans la plupart des guides. Noms français vérifiés sur novarcan.com. Sources principales : thegamepost.com, shacknews.com, kyberscorner.com, help.bungie.net.</p>
 </footer>
+<script src="sugg.js"></script>
 <script>
 {
 const E=(name,boss,steps,roles=[],tips=[])=>({name,boss,steps,roles,tips});
@@ -755,7 +756,7 @@ const CLASSES=[
  {c:"hunter",l:"Chasseur",raid:"DPS principal sur les boss (Pistolet d'or prismatique).",donjon:"DPS et mobilité : Pistolet d'or, ou Tether Vide pour affaiblir le boss.",b:[["Prismatique DPS (Pistolet d'or)","Pistolet d'or"]]},
  {c:"warlock",l:"Arcaniste",raid:"Soutien (Puits de rayonnement, Lame aveuglante) ou nettoyage et DPS avec Stormdancer.",donjon:"Soutien et nettoyage : Puits de rayonnement ou Stormdancer.",b:[["Stormdancer (Tempête)","Stormdancer"],["Lame aveuglante (soutien Arc)","Lame aveuglante"]]}];
 function buildLinks(a){const fa=a.type==="raid"?"Raid":"";
- return `<div class="links"><h4>Builds conseillés pour ce ${a.type==="raid"?"raid":"donjon"}</h4><div class="cls3">${CLASSES.map(k=>`<section><h5>${k.l}</h5><p>${k[a.type]||k.raid}</p>${k.b.map(([n,q])=>`<a href="${BLINK(k.c,"",q)}">${n}</a>`).join("")}<a class="all" href="${BLINK(k.c,fa)}">Tous les builds ${k.l} →</a></section>`).join("")}</div></div>`}
+ return `<div class="links"><h4>Builds conseillés pour ce ${a.type==="raid"?"raid":"donjon"}</h4><div class="cls3">${CLASSES.map(k=>`<section><h5>${k.l}</h5><p>${k[a.type]||k.raid}</p>${k.b.map(([n])=>`<a href="./?sug=${encodeURIComponent(n)}">${n}</a>`).join("")}<a class="all" href="${BLINK(k.c,fa)}">Tous les builds ${k.l} →</a></section>`).join("")}</div></div>`}
 const vidCard=([id,t])=>`<a class="vid" href="${YT(id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span><small>Vidéo explicative${/français/.test(t)?"":" (en anglais)"}</small><b>${t}</b></span></a>`;
 function sig(a){
   const n=a.enc.length,c=a.type==="raid"?6:a.type==="donjon"?5:4,R=56;
@@ -780,12 +781,12 @@ function renderWeek(){
 }
 function renderDetail(a){
   const [cl,cc]=CONF[a.conf];
-  const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}">${(m=>`<div class="ehead${m.img?"":" noimg"}">${m.img?`<img src="${m.img}" alt="${e.boss}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()">`:""}<div><h3>${e.name}</h3><div class="boss">${e.boss}</div></div></div>${m.map?MAPS[m.map]:m.mapImg?`<figure class="map"><img src="${m.mapImg}" alt="Plan de la zone" loading="lazy"><figcaption>Plan de la zone (Destinypedia).</figcaption></figure>`:""}`)((MEDIA[a.id]||[])[i]||{})}${PICKS[a.id]&&PICKS[a.id].enc[i]?`<p class="pick"><b>Classes conseillées</b> : ${PICKS[a.id].enc[i]}</p>`:""}<div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div>${((MEDIA[a.id]||[])[i]||{}).v?vidCard(MEDIA[a.id][i].v):""}</article>`).join("");
+  const enc=a.enc.map((e,i)=>`<article class="enc" id="e-${i}">${(m=>`<div class="ehead${m.img?"":" noimg"}">${m.img?`<img src="${m.img}" alt="${e.boss}" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()">`:""}<div><h3>${e.name}</h3><div class="boss">${e.boss}</div></div></div>${m.map?MAPS[m.map]:m.mapImg?`<figure class="map"><img src="${m.mapImg}" alt="Plan de la zone" loading="lazy"><figcaption>Plan de la zone (Destinypedia).</figcaption></figure>`:""}`)((MEDIA[a.id]||[])[i]||{})}${PICKS[a.id]&&PICKS[a.id].enc[i]?`<p class="pick"><b>Classes conseillées</b> : ${PICKS[a.id].enc[i]}</p>`:""}<div class="cols"><div><h4>Déroulé</h4><ol>${e.steps.map(s=>`<li>${s}</li>`).join("")}</ol></div><div>${e.roles.length?`<h4>Rôles</h4><ul class="roles">${e.roles.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${e.tips.length?`<h4>Conseils</h4><ul>${e.tips.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}</div></div>${a.type!=="activite"?`<div class="sgenc" data-sgenc="${i}"></div>`:""}${((MEDIA[a.id]||[])[i]||{}).v?vidCard(MEDIA[a.id][i].v):""}</article>`).join("");
   $("#detail").innerHTML=`<div class="hero"><div><h2>${a.name}</h2><p class="sub">${a.fr}<span class="pill ${cc}">${cl}</span>${a.hot?'<span class="pill hot">En vedette</span>':""}</p><div class="meta"><span><b>Sortie</b>${a.exp}</span><span><b>Lieu</b>${a.loc}</span><span><b>Joueurs</b>${a.size}</span></div><button class="rm-open" data-rm="${a.id}">${a.type==="donjon"?"Mode donjon":"Mode raid"} : une rencontre par écran</button><button class="rm-sq" data-sq="${a.id}">Mode escouade : qui fait quoi</button>${a.intro?`<p class="note">${a.intro}</p>`:""}${buildLinks(a)}${a.conf==="short"?'<p class="note warn">Fiche courte : seules les grandes lignes sont là. Les mécaniques détaillées arrivent dans une prochaine version.</p>':""}</div>${sig(a)}</div><nav class="strip" aria-label="Rencontres">${a.enc.map((e,i)=>`<a href="#${a.id}" data-j="e-${i}">${e.name}</a>`).join("")}</nav>${enc}`;
 }
 function route(){
   const a=byId(location.hash.slice(1));
-  if(a){ if(!q && tab!=="week" && a.type!==tab) tab=a.type; renderDetail(a);} else renderWeek();
+  if(a){ if(!q && tab!=="week" && a.type!==tab) tab=a.type; renderDetail(a); if(window.SG&&a.type!=="activite")SG.fillEncounters(a,PICKS[a.id]);} else renderWeek();
   renderTabs();renderList();
 }
 document.addEventListener("click",ev=>{
