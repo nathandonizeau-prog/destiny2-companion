@@ -131,7 +131,7 @@ dialog::backdrop{background:#000a}
   <div id="cards"></div>
   <section id="sugg"></section>
   <section id="vaultsec" class="vsec"><h2>Nettoyage du coffre</h2><p class="hint">Repère les armes en double sans god roll et les armures battues par une autre pièce du même set. Rien n'est démantelé : c'est une liste à vérifier en jeu.</p><button class="pri" id="vault-go">Analyser mon coffre</button><div id="vault"></div></section>
-  <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button><button class="sm ghost" id="impdim">Importer un build DIM</button></div>
+  <div class="foot"><button class="sm ghost" id="exp">Envoyer mes builds sur un autre appareil</button><button class="sm ghost" id="imp">Importer</button><button class="sm ghost" id="impdim">Importer un build DIM</button><button class="sm ghost" id="imptxt">Build depuis un texte (Insta, YouTube…)</button></div>
 </main>
 <button id="wizfab" class="fab" title="Créer un build selon mes préférences" aria-label="Créer un build selon mes préférences">+</button>
 <aside id="drawer" aria-label="Éditeur de build" aria-hidden="true"></aside>
@@ -1753,6 +1753,7 @@ async function importFromHash() {
 $("exp").addEventListener("click", openExport);
 $("imp").addEventListener("click", openImport);
 $("impdim").addEventListener("click", openDimImport);
+$("imptxt").addEventListener("click", openTextImport);
 // ---------- Import d'un loadout partagé depuis Destiny Item Manager ----------
 // Liens acceptés (comme DIM) : https://dim.gg/<id>/<nom> ou https://app.destinyitemmanager.com/loadouts?loadout=<JSON>.
 // Les liens dim.gg sont lus via l'API publique de DIM (GET /loadout_share, sans clé, CORS ouvert).
@@ -1798,6 +1799,88 @@ function openDimImport() {
   ask("Importer un build DIM", `<label for="dimu">Colle le lien de partage d'un loadout DIM</label><input id="dimu" placeholder="https://dim.gg/abc1234/Mon-build" style="width:100%">
     <p class="hint">Dans DIM : ouvre le loadout, puis « Partager ». Les liens de loadouts trouvés sur Reddit, YouTube ou Discord marchent aussi.</p>`,
     [["Annuler"], ["Importer", () => { const v = $("dimu").value; if (isDimLink(v)) importDim(v); else setStatus("Ce n'est pas un lien de loadout DIM"); }, true]]);
+}
+// ---------- Build depuis un texte collé (légende Instagram, description YouTube…) ----------
+// Le site ne peut pas lire une vidéo : on repère dans le texte les noms du jeu (anglais et français, d'après le manifeste Bungie).
+const normT = x => " " + String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "").replace(/[^a-z0-9+]+/g, " ").trim() + " ";
+const hOf = n => D.h[n] || D.h[n + " Class"] || D.h[n + " Movement"];
+function textVocab() {
+  const V = []; const add = (n, cat, x) => V.push(Object.assign({ n, cat }, x || {}));
+  for (const [cls, els] of Object.entries(D.subclasses)) for (const [el, sc] of Object.entries(els)) for (const cat of ["super", "aspect", "grenade", "melee", "classAbility", "movement"]) for (const n of sc[cat] || []) add(n, cat, { cls, el });
+  for (const [el, l] of Object.entries(D.fragments)) for (const n of l) add(n, "fragment", { el });
+  for (const [slot, l] of Object.entries(D.mods)) if (!["general", "raid", "set"].includes(slot)) for (const n of l) add(n, "mod", { slot });
+  for (const [cls, l] of Object.entries(D.exoticArmor)) for (const n of l) add(n, "armor", { cls });
+  for (const w of D.exoticWeapons) add(w.n, "weapon", { ex: 1 });
+  const leg = new Set(Object.keys(AMMO).concat(Object.keys(GOD)).filter(n => !isExW(n)));
+  for (const n of leg) add(n, "weapon");
+  for (const [h, d] of Object.entries(WDEF)) if (d && !d.x && d.n && d.t === 5) add(d.n, "weapon", { h: +h });
+  return V;
+}
+// Noms français : chargés une fois depuis le manifeste puis gardés dans le cache des icônes.
+async function ensureFr(V, onp) {
+  const todo = [...new Set(V.map(v => v.h || hOf(v.n)).filter(Boolean).map(h => h >>> 0))].filter(h => !IC["i:" + h]); let i = 0, done = 0;
+  await Promise.all([...Array(4)].map(async () => { while (i < todo.length) { const h = todo[i++];
+    try { const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`); IC["i:" + h] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "", c: d.classType }; } catch (e) {}
+    if (++done % 25 === 0 && onp) onp(done, todo.length); } }));
+  try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {}
+}
+function scanText(txt, V) {
+  let t = normT(txt); const found = [];
+  const by = new Map(); for (const v of V) { const h = v.h || hOf(v.n); const fr = h && IC["i:" + h] && IC["i:" + h].n; for (const s of new Set([v.n, fr].filter(Boolean))) { const k = normT(s); if (k.trim().length < 4) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(v); } }
+  const keys = [...by.keys()].sort((a, b) => b.length - a.length); // les noms longs d'abord (« Void Weapon Surge » avant « Void »)
+  // Un même nom peut désigner deux choses (Bastion : aspect et arme) : on garde les deux, le build trie ensuite.
+  for (const k of keys) { const i = t.indexOf(k); if (i < 0) continue; for (const v of by.get(k)) found.push(Object.assign({ at: i }, v)); t = t.slice(0, i) + " " + "#".repeat(k.length - 2) + " " + t.slice(i + k.length); }
+  return found.sort((a, b) => a.at - b.at);
+}
+async function textToBuild(txt, V) {
+  const f = scanText(txt, V); const T = normT(txt); const vote = {}; const bump = (o, k, w) => { if (k) o[k] = (o[k] || 0) + w; };
+  const cv = {}; f.forEach(x => bump(cv, x.cls, x.cat === "armor" ? 5 : 1));
+  [["titan", / titan /], ["hunter", / (hunter|chasseur|chasseuse) /], ["warlock", / (warlock|arcaniste) /]].forEach(([c, re]) => { if (re.test(T)) bump(cv, c, 3); });
+  const cls = Object.keys(cv).sort((a, b) => cv[b] - cv[a])[0] || S.cls;
+  f.filter(x => x.el && (!x.cls || x.cls === cls)).forEach(x => bump(vote, x.el, x.cat === "fragment" || x.cat === "aspect" || x.cat === "super" ? 2 : 1));
+  if (/ (prismatic|prismatique) /.test(T)) bump(vote, "prismatic", 6);
+  [["solar", / (solar|solaire) /], ["arc", / arc /], ["void", / (void|neant) /], ["stasis", / (stasis|stase) /], ["strand", / (strand|filobscur) /]].forEach(([e, re]) => { if (re.test(T)) bump(vote, e, 1); });
+  const el = Object.keys(vote).sort((a, b) => vote[b] - vote[a])[0] || "solar";
+  const b = blank(cls); b.element = el; b.activity = "Autre"; const sc = D.subclasses[cls][el];
+  const pick = cat => (f.find(x => x.cat === cat && (sc[cat] || []).includes(x.n)) || {}).n || "";
+  b.super = pick("super"); b.grenade = pick("grenade"); b.melee = pick("melee"); b.classAbility = pick("classAbility"); b.movement = pick("movement");
+  const asp = [...new Set(f.filter(x => x.cat === "aspect" && sc.aspect.includes(x.n)).map(x => x.n))].slice(0, 2); b.aspects = [asp[0] || "", asp[1] || ""];
+  b.fragments = [...new Set(f.filter(x => x.cat === "fragment" && x.el === el).map(x => x.n))].slice(0, 6);
+  b.exoticArmor = (f.find(x => x.cat === "armor" && x.cls === cls) || {}).n || "";
+  const SB = { 1498876634: "kinetic", 2465295065: "energy", 953998645: "power" };
+  for (const w of f.filter(x => x.cat === "weapon")) {
+    let slot = null; const h = w.h || D.h[w.n];
+    if (h) { const wd = WDEF[h >>> 0]; if (wd && wd.b) slot = SB[wd.b]; if (!slot) { try { slot = SB[((await def(h)).inventory || {}).bucketTypeHash >>> 0]; } catch (e) {} } }
+    if (!slot && AMMO[w.n] === "heavy") slot = "power";
+    if (!slot || b.weapons[slot]) continue;
+    if (w.ex && Object.values(b.weapons).some(isExW)) continue; // une seule arme exotique
+    b.weapons[slot] = w.h ? (Object.keys(D.h).find(k => D.h[k] === w.h) || w.n) : w.n;
+    if (w.h && !D.h[b.weapons[slot]]) { D.h[w.n] = w.h; XH[w.n] = w.h; }
+  }
+  for (const m of f.filter(x => x.cat === "mod")) { const l = b.mods[m.slot]; if (!l || l.includes(m.n)) continue; const i = l.findIndex(x => !x); if (i >= 0) l[i] = m.n; }
+  const first = String(txt).split("\n").map(x => x.trim()).find(x => x && !/^https?:/.test(x)) || "";
+  b.name = (first.replace(/#\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 60)) || "Build depuis un texte";
+  const url = (String(txt).match(/https?:\/\/\S+/) || [])[0]; if (url) b.src = url;
+  const seen = [...new Set(f.map(x => x.n))];
+  b.notes = `Build repéré dans un texte collé (${seen.length} éléments reconnus). À vérifier avant d'équiper.\n\n` + String(txt).slice(0, 1500);
+  return { b, seen };
+}
+function openTextImport() {
+  ask("Build depuis un texte", `<label for="txtb">Colle la légende d'une vidéo Instagram, la description YouTube ou n'importe quel texte de build</label>
+    <textarea id="txtb" rows="9" style="width:100%" placeholder="Ex. : Prismatic Hunter build – Celestial Nighthawk, Still Hunt, Stylish Executioner + Gunpowder Gamble, Facet of Dawn…"></textarea>
+    <p class="hint">Le site ne peut pas regarder la vidéo : il repère dans le texte les noms d'exotiques, d'armes, d'aspects, de fragments, de capacités et de mods, en anglais ou en français. Le build est créé dans tes builds, prêt à vérifier puis à équiper.</p>`,
+    [["Annuler"], ["Créer le build", () => importText($("txtb").value), true]]);
+}
+async function importText(txt) {
+  if (!String(txt || "").trim()) { setStatus("Colle d'abord un texte."); return; }
+  setStatus("Lecture du texte…");
+  try {
+    const V = textVocab(); await ensureFr(V, (d, n) => setStatus(`Préparation des noms français (une seule fois)… ${d}/${n}`));
+    const { b, seen } = await textToBuild(txt, V);
+    if (seen.length < 2) { setStatus("Je n'ai reconnu presque aucun nom du jeu dans ce texte : colle la légende complète ou la liste du build."); return; }
+    S.builds.push(b); S.cls = b.cls; persist(b); renderAll(); openBuild(b.id);
+    setStatus(`« ${b.name} » créé : ${seen.length} éléments reconnus (${CLS[b.cls]} ${EL[b.element][0]}). Vérifie-le puis « Équiper ».`);
+  } catch (e) { setStatus("Lecture impossible : " + e.message); }
 }
 addEventListener("hashchange", importFromHash);
 
