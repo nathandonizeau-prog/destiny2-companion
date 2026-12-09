@@ -3,7 +3,7 @@
 // Fichiers statiques du site : cache d'abord, rafraîchi en arrière-plan.
 // Les appels à bungie.net et aux autres sites ne passent pas par ici.
 const CACHE = "buildstrat-v3";
-const CORE = ["./", "semaine.html", "strategies.html", "collections.html", "collections.js", "armes.html", "armes.js", "godrolls.js", "coffre.js", "optim.js", "d2data.js", "sugg.js", "manifest.webmanifest", "pwa.js",
+const CORE = ["./", "semaine.html", "strategies.html", "collections.html", "collections.js", "armes.html", "armes.js", "godrolls.js", "data/godrolls.json", "coffre.js", "optim.js", "d2data.js", "sugg.js", "manifest.webmanifest", "pwa.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

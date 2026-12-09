@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Armes · Build_strat</title>
-<meta name="description" content="God rolls JcE des armes de Destiny 2, comparés à tes exemplaires.">
+<meta name="description" content="Meilleurs perks JcE et stats à viser pour toutes les armes de Destiny 2, comparés à tes exemplaires.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b0c10">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -79,6 +79,12 @@ h2 img{width:28px;height:28px}
 .it.ex{border-color:#cea93c}.it.ex b{color:#f1d67a}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#7ee2a0}
 .load{color:var(--mute);font-size:14px}
+.tools input,.tools select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px}.tools input{flex:1 1 220px}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.col{display:grid;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}.col small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.col div{display:flex;gap:6px}
+.pk{position:relative;width:40px;height:40px;border-radius:50%;background:#0b0c10;border:2px solid transparent;display:inline-grid;place-items:center;cursor:help}.pk img{width:100%;height:100%;border-radius:50%}.pk i{font-style:normal;font-size:12px;color:var(--mute)}.pk.ok{border-color:#7ee2a0}
+.pk[data-tip]:not([data-tip=""]):hover::after,.pk[data-tip]:not([data-tip=""]):focus::after{content:attr(data-tip);position:absolute;left:-4px;bottom:calc(100% + 6px);width:max-content;max-width:260px;background:#0b0c10;border:1px solid #4a5060;border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.35;z-index:5;white-space:normal}
+.src{margin-left:auto;font-size:12px;color:var(--mute);text-align:right;max-width:40%}.st{margin:6px 0 0;font-size:14px;color:var(--mute)}.st b{color:var(--ink)}
+#more{margin:6px auto 0;display:flex}
 .gp{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.gp span{display:grid;gap:2px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);font-size:14px}.gp small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.gp i{font-style:normal}.gp i.ok{color:#7ee2a0}.gp i.ok::before{content:"✓ "}.gp em{color:var(--mute);font-size:11px;font-style:normal}
 .wh{display:flex;gap:12px;align-items:center}.wh img{width:56px;height:56px;border-radius:6px;background:#0b0c10;flex:none}.wh .ph{width:56px;height:56px;border-radius:6px;background:#0b0c10;flex:none}.wh h3{font-size:24px}.wh small{color:var(--mute);font-size:14px;display:block}.wh a{margin-left:auto;font-size:13px;color:var(--mute)}
 .cp{margin:6px 0 0;font-size:14px;color:var(--mute)}.cp b{color:var(--ink)}.cp.full{color:#7ee2a0}.cp ul{margin:4px 0 0;padding-left:18px}
@@ -87,14 +93,15 @@ h2 img{width:28px;height:28px}
 <body>
 <nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a><a href="armes.html" aria-current="page">Armes</a></nav>
 <main>
-  <div class="head"><div><h1>Armes</h1><div class="when">God rolls JcE des armes des builds conseillés, comparés à tes exemplaires</div></div></div>
+  <div class="head"><div><h1>Armes</h1><div class="when">Meilleurs perks JcE et stats à viser pour toutes les armes, comparés à tes exemplaires</div></div></div>
   <div id="gate"></div>
+  <div class="tools"><input id="q" type="search" placeholder="Chercher une arme (français ou anglais)" aria-label="Chercher une arme"><select id="ftype" aria-label="Type d'arme"><option value="">Tous les types</option></select><button id="fpin" aria-pressed="false">Armes des builds conseillés</button><button id="fmine" aria-pressed="false" disabled>Seulement mes armes</button></div>
+  <div class="sum" id="sum"></div>
   <div id="list"></div>
-  <p class="off">Les armes exotiques ont des perks fixes : elles n'ont pas de god roll. Un ✓ veut dire que ton exemplaire a ce perk, déjà posé ou au choix dans sa colonne.</p>
+  <p class="off">Meilleurs perks JcE : rolls recommandés par la communauté (wishlist de DIM, compilée à partir de créateurs comme Aegis, pandapaxxy, Mercules904…), du plus conseillé au moins conseillé dans chaque colonne. Survole ou touche une icône pour voir le nom du perk. Un perk entouré de vert est sur ton exemplaire (posé ou au choix). « Stats à viser » : conseil général par type d'arme. Les exotiques ont des perks fixes et n'apparaissent pas ici.</p>
 </main>
 <div class="install" id="install" hidden><span id="install-t">Installe Build_strat sur ton téléphone pour l'ouvrir comme une appli.</span><button id="install-ok" class="btn pri">Installer</button><button id="install-no" aria-label="Fermer">✕</button></div>
 <script src="d2data.js"></script>
-<script src="godrolls.js"></script>
 <script src="armes.js"></script>
 <script src="pwa.js"></script>
 </body>
