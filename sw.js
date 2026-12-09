@@ -1,8 +1,8 @@
 // Service worker de Build_strat : rend le site installable et lisible hors ligne.
 // Pages : réseau d'abord (toujours la dernière version), copie en cache si pas de réseau.
-// Fichiers statiques du site : cache d'abord, rafraîchi en arrière-plan.
+// Fichiers du site (scripts, données) : réseau d'abord aussi, sinon une page récente tournait avec un ancien script (onglet Armes vide le 2026-12-09).
 // Les appels à bungie.net et aux autres sites ne passent pas par ici.
-const CACHE = "buildstrat-v3";
+const CACHE = "buildstrat-v4";
 const CORE = ["./", "semaine.html", "strategies.html", "collections.html", "collections.js", "armes.html", "armes.js", "godrolls.js", "data/godrolls.json", "coffre.js", "optim.js", "d2data.js", "sugg.js", "manifest.webmanifest", "pwa.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
@@ -24,8 +24,6 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match(k).then(r => r || caches.match(new URL("semaine.html", location.href).href))));
     return;
   }
-  e.respondWith(caches.match(k).then(hit => {
-    const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(k, c)); } return r; }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(k, c)); } return r; })
+    .catch(() => caches.match(k)));
 });
