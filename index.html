@@ -889,7 +889,9 @@ async function scanOwned(prof) {
     const chars = new Set(Object.values(prof.characters.data).map(c => CLASSN[c.classType]));
     // Armes légendaires possédées (coffre + persos) : type, emplacement et munitions, pour proposer une arme équivalente.
     const legNeed = [...names].filter(n => !exW(n) && n !== undefined && !has[n] && D.h[n]);
-    const owned = legNeed.length ? await ownedLegendaries(prof, legNeed) : { list: [], want: {} };
+    const owned = legNeed.length ? await ownedLegendaries(prof, legNeed) : { list: [], want: {}, names: new Set() };
+    // Même arme sous un autre hash (ex. Rose rééditée) : comptée comme possédée, et non remplacée par une autre arme.
+    for (const n of legNeed) { const w = owned.want[n]; if (owned.names.has(n.toLowerCase()) || owned.names.has(frName(n).toLowerCase()) || (w && owned.names.has(String(w.n).toLowerCase()))) has[n] = true; }
     const legAlt = (w, slot) => { const t = owned.want[w]; if (!t) return "";
       const ok = owned.list.filter(o => o.b === t.b && o.a === t.a);
       const o = ok.find(x => x.k === t.k && x.e === t.e) || ok.find(x => x.k === t.k) || ok[0]; return o ? o.name : ""; };
@@ -931,7 +933,9 @@ async function ownedLegendaries(prof, wantNames) {
   list.sort((p, q) => p.n.localeCompare(q.n, "fr"));
   try { localStorage.setItem("d2xh", JSON.stringify(XH)); } catch (e) {}
   const want = {}; wantNames.forEach((n, j) => { const d = WDEF[wantH[j]]; if (d && !d.x) want[n] = d; });
-  return { list, want };
+  // Noms de toutes les armes possédées (toutes versions) : une même arme existe sous plusieurs hashes (réédition, version d'une autre saison).
+  const names = new Set(); for (const h of hs) { const d = WDEF[h]; if (d && !d.x && d.n) names.add(d.n.toLowerCase()); }
+  return { list, want, names };
 }
 // ---------- Assistant : créer un build selon mes préférences ----------
 // Part du build conseillé le plus proche (classe, doctrine, style, rôle, activité, exotiques possédées), puis l'adapte :
