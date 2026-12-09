@@ -111,7 +111,7 @@ dialog::backdrop{background:#000a}
 @media(prefers-reduced-motion:reduce){#drawer{transition:none}}
 .tip{position:fixed;z-index:50;max-width:340px;background:#15181d;border:1px solid var(--line);border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px #0009;font-size:14px;line-height:1.45}.tip h5{margin:0 0 2px;font-size:15px}.tip small{color:var(--mute);display:block;margin-bottom:6px}.tip p{margin:4px 0}.tip b{color:#e8d9a8}#dlg .t[data-tt],#dlg .shi[data-tt],#dlg .t[data-set]{cursor:help}
 .ldsave{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.ldsave select{max-width:100%}
-</style>
+.gr{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#ffffff05}.grh{display:flex;align-items:center;gap:8px;font-size:15px}.grh a{margin-left:auto;font-size:12px;color:var(--mute)}.grc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.grp{display:grid;gap:2px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}.grp small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.grp i{font-style:normal}.grp i.ok{color:#7ee2a0}.grp i.ok::before{content:'✓ '}.grp em{color:var(--mute);font-size:11px;font-style:normal}.grm{margin:4px 0 0;font-size:13px;color:var(--mute)}.grm.okc{color:#7ee2a0}</style>
 </head>
 <body>
 <nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a></nav>
@@ -337,6 +337,7 @@ function sheet(b, statNote) {
     ${sec("Aspects", b.aspects.filter(Boolean).map(n => it(n)).join(""))}
     ${sec("Fragments", b.fragments.map(n => it(n)).join(""))}
     ${sec("Armes", [["kinetic", "Cinétique"], ["energy", "Énergétique"], ["power", "Puissante"]].map(([k, n]) => it(b.weapons[k], n + (AMMO[b.weapons[k]] ? " · " + AMMON[AMMO[b.weapons[k]]] : ""))).join(""))}
+    ${godSec(b)}
     ${sec("Armure", it(b.exoticArmor, "Exotique") + legSheet(b))}
     ${sec("Mods", mods)}
     ${setSec(b)}
@@ -380,7 +381,51 @@ function extLinks(b) {
 // Depuis une fiche : ouvrir l'éditeur, ou l'éditeur avec l'optimiseur d'armure lancé.
 function editBuild(id, opt) { openBuild(id); if (!opt) return; setTimeout(() => { const o = $("optb"); if (o) o.scrollIntoView({ block: "center" }); const b = curB(); if (b) runOpt(b); }, 60); }
 function suggActs(i) { return [["Fermer"], ["Copier et optimiser l'armure", () => { copySugg(i); editBuild(S.cur, true); }], ["Copier et modifier", () => copySugg(i), true]]; }
-function viewBuild(b, actions, statNote) { ask(b.name, sheet(b, statNote), actions); paint(); }
+// ---------- God rolls : section de la fiche, comparée à tes exemplaires si tu es connecté ----------
+const GODCOL = ["Canon", "Chargeur", "Trait 1", "Trait 2", "Origine"];
+function godSec(b) {
+  const ws = [...new Set(Object.values(b.weapons).filter(w => w && GOD[w] && !isExW(w)))];
+  if (!ws.length) return "";
+  return `<section><h4>God rolls JcE <small style="text-transform:none;letter-spacing:0">(armes légendaires)</small></h4>${ws.map(w => { const g = GOD[w];
+    return `<div class="gr" data-gr="${esc(w)}"><div class="grh">${tile(w, "sm")}<b>${lb(w)}</b><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.src)}</a></div>
+    <div class="grc">${g.c.map((alts, i) => `<span class="grp" data-col="${i}"><small>${GODCOL[i]}</small>${alts.map(p => `<i data-gp="${esc(p)}">${esc(p)}</i>`).join(" <em>ou</em> ")}</span>`).join("")}${g.mw ? `<span class="grp"><small>Chef-d'œuvre</small><i>${esc(g.mw)}</i></span>` : ""}</div>
+    <p class="grm">${S.prof ? "Comparaison avec tes exemplaires…" : "Connecte-toi avec Bungie pour comparer avec tes exemplaires."}</p></div>`; }).join("")}<p class="hint">Les armes exotiques ont des perks fixes : pas de god roll.</p></section>`;
+}
+// Exemplaires possédés d'une arme (même nom, toutes versions).
+function godCopies(prof, w) {
+  const want = new Set([w, frName(w)].map(x => String(x).toLowerCase())); const h0 = D.h[w] >>> 0;
+  return allItems(prof).filter(x => { const h = x.it.itemHash >>> 0; const d = WDEF[h]; return h === h0 || (d && !d.x && d.n && want.has(d.n.toLowerCase())); });
+}
+// Colonne par colonne : quelles prises de l'exemplaire (perk posé ou au choix) correspondent au god roll ?
+async function godScore(prof, x, g) {
+  const ic = prof.itemComponents || {}; const iid = x.it.itemInstanceId;
+  const so = (((ic.sockets || {}).data || {})[iid] || {}).sockets || []; const ru = (((ic.reusablePlugs || {}).data || {})[iid] || {}).plugs || {};
+  const opts = so.map((s, i) => [...new Set([s.plugHash, ...(ru[i] || []).map(p => p.plugItemHash)].filter(Boolean).map(h => h >>> 0))]);
+  const en = {}; await Promise.all([...new Set(opts.flat())].map(async h => { en[h] = normA(await enName(h)); }));
+  const hit = g.c.map(alts => { const want = alts.map(normA); for (const o of opts) { const h = o.find(h => want.includes(en[h])); if (h) return { h, n: alts[want.indexOf(en[h])] }; } return null; });
+  return { x, hit, n: hit.filter(Boolean).length };
+}
+async function fillGod() {
+  const els = document.querySelectorAll("#dlg [data-gr]"); if (!els.length || !S.prof) return;
+  for (const el of els) {
+    const w = el.dataset.gr, g = GOD[w], m = el.querySelector(".grm");
+    try {
+      let cps = godCopies(S.prof, w);
+      if (!cps.length && allItems(S.prof).some(x => !WDEF[x.it.itemHash >>> 0])) { m.textContent = "Lecture de tes armes…"; await ownedLegendaries(S.prof, []); cps = godCopies(S.prof, w); }
+      cps = cps.slice(0, 12);
+      if (!cps.length) { m.textContent = "Tu n'as pas encore cette arme."; continue; }
+      const sc = []; for (const x of cps) sc.push(await godScore(S.prof, x, g));
+      sc.sort((a, b) => b.n - a.n); const best = sc[0];
+      for (const [i, r] of best.hit.entries()) if (r) { const chip = el.querySelector(`[data-col="${i}"] [data-gp="${CSS.escape(r.n)}"]`); if (chip) { chip.classList.add("ok"); def(r.h).then(d => { const n = d.displayProperties.name; if (n && n !== r.n) { chip.textContent = n; chip.title = r.n; } }).catch(() => {}); } }
+      // Noms français des perks manquants, quand un autre exemplaire les a.
+      const miss = g.c.map((alts, i) => best.hit[i] ? null : alts.join(" ou ")).filter(Boolean);
+      const where = best.x.equipped ? "équipé" : best.x.owner ? "sur un perso" : "au coffre";
+      m.innerHTML = `Ton meilleur exemplaire (${where}${cps.length > 1 ? `, sur ${cps.length}` : ""}) : <b>${best.n}/${g.c.length}</b>${miss.length ? ` · il manque ${esc(miss.join(", "))}` : " · god roll complet !"}`;
+      m.classList.toggle("okc", !miss.length);
+    } catch (e) { m.textContent = "Comparaison impossible pour l'instant (Bungie)."; }
+  }
+}
+function viewBuild(b, actions, statNote) { ask(b.name, sheet(b, statNote), actions); paint(); fillGod(); }
 function renderCards() {
   const l = visible();
   $("cards").innerHTML = l.length ? l.map(card).join("") : `<div class="emptyc">Aucun build pour ${CLS[S.cls]}${S.q || S.fa ? " avec ce filtre" : ""}. <button class="pri" data-new>Créer un build</button></div>`;
@@ -443,6 +488,15 @@ const MODS = {
   sup: { helmet: ["Super", "Harmonic Siphon", "Power Preservation"], arms: ["Class", "Bolstering Detonation", "Momentum Transfer"], chest: ["Health", "Concussive Dampener", "Emergency Reinforcement"], legs: ["Class", "Recuperation", "Better Already"], class: ["Super", "Time Dilation", "Distribution"] },
   pvp: { helmet: ["Weapons", "Hands on", "Special Ammo Finder"], arms: ["Melee", "Heavy Handed", "Fastball"], chest: ["Health", "Sniper Damage Resistance", "Melee Damage Resistance"], legs: ["Class", "Recuperation", "Better Already"], class: ["Class", "Utility Kickstart", "Outreach"] } };
 // Type de munitions des armes utilisées dans les builds conseillés (règle de Nate : une normale, une spéciale, une lourde).
+// God rolls JcE des armes légendaires des builds conseillés (une ligne par arme ; noms anglais du jeu, plusieurs choix possibles par colonne ; vérifiés le 2026-12-09 sur la source indiquée).
+const GOD = {
+  "Rose": { c: [["Fluted Barrel"], ["Tactical Mag"], ["Firefly"], ["Explosive Payload"]], mw: "Maniement", src: "blueberries.gg (juin 2026)", url: "https://www.blueberries.gg/weapons/rose-god-rolls/" },
+  "Forbearance": { c: [["Quick Launch"], ["High-Velocity Rounds"], ["Ambitious Assassin"], ["Chain Reaction", "One for All"], ["Indomitability"]], mw: "Rechargement", src: "ONE Esports", url: "https://www.oneesports.gg/gaming/destiny-2-forbearance-god-roll/" },
+  "Supremacy": { c: [["Arrowhead Brake"], ["Appended Mag"], ["Rewind Rounds", "Rapid Hit"], ["Bait and Switch", "Vorpal Weapon", "Fourth Time's the Charm"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/2884596447-the-supremacy" },
+  "Apex Predator": { c: [["Hard Launch"], ["Impact Casing"], ["Reconstruction"], ["Bait and Switch"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/1851777734-apex-predator" },
+  "Calus Mini-Tool": { c: [["Smallbore"], ["Flared Magwell"], ["Unrelenting"], ["Incandescent"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/2490988246-calus-mini-tool" },
+};
+GOD["The Supremacy"] = GOD["Supremacy"];
 const AMMO = {"Rose": "normal", "Calus Mini-Tool": "normal", "Ace of Spades": "normal", "The Last Word": "normal", "Thorn": "normal", "Quicksilver Storm": "normal", "Osteo Striga": "normal", "Cryosthesia 77K": "normal", "Final Warning": "normal", "Verglas Curve": "normal", "Riskrunner": "normal", "Graviton Lance": "normal", "Collective Obligation": "normal", "Polaris Lance": "normal", "Hard Light": "normal", "Centrifuse": "normal", "Sunshot": "normal", "Truth": "heavy", "Monte Carlo": "normal", "Trinity Ghoul": "normal", "Third Iteration": "normal", "Supremacy": "special", "Forbearance": "special", "Still Hunt": "special", "Bastion": "special", "Conditional Finality": "special", "Divinity": "special", "Coldheart": "special", "Prometheus Lens": "special", "Ager's Scepter": "special", "Hierarchy of Needs": "special", "Apex Predator": "heavy", "Praxic Blade": "heavy", "Legend of Acrius": "heavy", "Thunderlord": "heavy", "Gjallarhorn": "heavy", "Xenophage": "heavy", "Deterministic Chaos": "heavy", "Euphony": "heavy", "Winterbite": "heavy", "Sleeper Simulant": "heavy"};
 const AMMON = { normal: "Munitions normales", special: "Munitions spéciales", heavy: "Munitions lourdes" };
 const ROLES = ["DPS boss", "Nettoyage", "Soutien", "Survie"];
@@ -1456,7 +1510,7 @@ async function equipBuild(b) {
     log("Lecture de ton inventaire…");
     const m = await bget("/User/GetMembershipsForCurrentUser/", getTok());
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0]; const mt = dm.membershipType; S.mid = dm.membershipId;
-    const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305,310`, getTok()); S.prof = prof; S.mt = mt; OPT.items = null;
+    const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305,310`, getTok()); S.prof = prof; S.mt = mt; OPT.items = null; setTimeout(fillGod, 0);
     const chars = Object.values(prof.characters.data).filter(c => CLASSN[c.classType] === b.cls).sort((p, q) => new Date(q.dateLastPlayed) - new Date(p.dateLastPlayed));
     if (!chars.length) throw new Error(`Tu n'as pas de ${CLS[b.cls]}.`);
     const cid = chars[0].characterId;
@@ -1944,7 +1998,7 @@ async function loadChars() {
   try {
     const m = await bget("/User/GetMembershipsForCurrentUser/", tok);
     const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
-    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305`, tok); S.prof = prof; S.mt = dm.membershipType; S.mid = dm.membershipId; OPT.items = null; scanOwned(prof);
+    const prof = await bget(`/Destiny2/${dm.membershipType}/Profile/${dm.membershipId}/?components=102,200,201,205,206,300,304,305,310`, tok); S.prof = prof; S.mt = dm.membershipType; S.mid = dm.membershipId; OPT.items = null; scanOwned(prof); setTimeout(fillGod, 0);
     const chars = Object.values(prof.characters.data).sort((a, b) => new Date(b.dateLastPlayed) - new Date(a.dateLastPlayed));
     const safe = p => /^\/[\w\/.-]+$/.test(p || "") ? "https://www.bungie.net" + p : "";
     box.innerHTML = chars.map(c => `<div class="char"><div class="emb" style="background-image:url('${safe(c.emblemBackgroundPath)}')"><div><b>${CLS[CLASSN[c.classType]]}</b><small>Joué le ${new Date(c.dateLastPlayed).toLocaleDateString("fr-FR")}</small></div><span class="lt">✦ ${+c.light}</span></div><button class="sm" data-imp="${esc(c.characterId)}">Créer un build depuis l'équipement</button><div class="arta" data-arta="${esc(c.characterId)}"></div></div>`).join("");
