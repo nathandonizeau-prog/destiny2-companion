@@ -1253,7 +1253,7 @@ async function bpost(path, body) {
     if (j.ThrottleSeconds > 0 || j.ErrorCode === 36 || j.ErrorCode === 51) { await sleep(1000 * Math.max(1, j.ThrottleSeconds || 1)); continue; }
     if (/scope/i.test(j.ErrorStatus || "") || j.ErrorCode === 99 || j.ErrorCode === 2124) { const e = new Error("SCOPE"); e.scope = true; throw e; }
     if (j.ErrorCode === 1634 || /AtThisLocation|InActivity/i.test(j.ErrorStatus || "")) { const e = new Error("Bungie refuse pendant une activité : va en orbite ou dans la Tour (ou déconnecte-toi du jeu), puis relance « Équiper »"); e.loc = true; throw e; }
-    throw new Error((j.Message || j.ErrorStatus || "Erreur Bungie") + (j.ErrorStatus ? ` (${j.ErrorStatus})` : ""));
+    { const e = new Error((j.Message || j.ErrorStatus || "Erreur Bungie") + (j.ErrorStatus ? ` (${j.ErrorStatus})` : "")); e.code = j.ErrorCode; throw e; }
   }
   throw new Error("Bungie limite les actions : réessaie dans un instant.");
 }
@@ -1383,13 +1383,15 @@ async function setSubclass(prof, b, cid, mt, log) {
   }
 }
 // Mods d'armure : posés sur l'armure équipée après l'équipement (comme DIM, via InsertSocketPlugFree).
+// Coût en énergie d'un mod (0 si inconnu ou prise vide).
+async function costOf(h) { if (!h) return 0; try { return ((((await def(h)).plug || {}).energyCost || {}).energyCost) || 0; } catch (e) { return 0; } }
 async function applyMods(b, cid, mt, log) {
   const want = SLOTS.map(([k]) => [k, b.mods[k].filter(Boolean)]).filter(x => x[1].length);
   if (!want.length) return;
   log("Pose des mods d'armure…");
   const m = await bget("/User/GetMembershipsForCurrentUser/", getTok());
   const dm = m.destinyMemberships.find(x => x.membershipId === m.primaryMembershipId) || m.destinyMemberships[0];
-  const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=205,305,310`, getTok());
+  const prof = await bget(`/Destiny2/${mt}/Profile/${dm.membershipId}/?components=205,300,305,310`, getTok());
   const eq = (((prof.characterEquipment || {}).data || {})[cid] || {}).items || [];
   let ok = 0, bad = 0;
   for (const [k, names] of want) {
@@ -1406,6 +1408,19 @@ async function applyMods(b, cid, mt, log) {
       if (/^enhancements\./.test(pc)) modIdx.push(i);
     }
     const used = new Set();
+    // Énergie d'armure (Armor 3.0) : les mods déjà posés qui ne font pas partie du build occupent de l'énergie et peuvent bloquer la pose.
+    // On les retire d'abord (prise vide par défaut, gratuit et réversible), puis on ne pose que ce qui tient dans l'énergie de la pièce.
+    const want2 = [];
+    for (const n of names) { let h0 = 0; for (const i of modIdx) if (socks[i].plugHash && ((socks[i].plugHash >>> 0) === D.h[n] || await plugMatch(socks[i].plugHash, n))) { h0 = socks[i].plugHash; break; } want2.push([n, h0]); }
+    for (const i of modIdx) {
+      const cur = socks[i].plugHash >>> 0, empty = (entries[i] || {}).singleInitialItemHash >>> 0;
+      if (!cur || !empty || cur === empty || want2.some(([, h0]) => (h0 >>> 0) === cur)) continue;
+      const pc = ((await def(cur)).plug || {}).energyCost; if (!pc || !pc.energyCost) continue;
+      try { await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: i, socketArrayType: 0, plugItemHash: empty }, itemId: iid, characterId: cid, membershipType: mt }); socks[i].plugHash = empty; await sleep(250); }
+      catch (e) { if (e.scope || e.loc) throw e; }
+    }
+    const en = ((((prof.itemComponents || {}).instances || {}).data || {})[iid] || {}).energy;
+    let room = en ? en.energyCapacity : 99; for (const i of modIdx) { room -= await costOf(socks[i].plugHash); }
     for (const n of names) {
       let done = false;
       // Déjà posé ?
@@ -1418,10 +1433,12 @@ async function applyMods(b, cid, mt, log) {
         // Repli par le nom (FR ou EN) : le hash connu de l'appli peut différer de la version du mod débloquée sur le compte.
         if (!ph) for (const h of opts) { if (await plugMatch(h, n)) { ph = h; break; } }
         if (!ph) continue;
+        const cost = await costOf(ph), curC = await costOf(socks[i].plugHash);
+        if (cost - curC > room) { log(`${frName(n)} : pas assez d'énergie sur ${SLOTS.find(s => s[0] === k)[1].toLowerCase()} (il faut ${cost}, il reste ${room + curC}).`, true); done = "err"; break; }
         try {
           await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: i, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt });
-          used.add(i); done = true; ok++; await sleep(350);
-        } catch (e) { if (e.scope || e.loc) throw e; log(`${frName(n)} : ${e.message}`, true); done = "err"; }
+          used.add(i); done = true; ok++; room -= cost - curC; socks[i].plugHash = ph; await sleep(350);
+        } catch (e) { if (e.scope || e.loc) throw e; log(`${frName(n)} : ${e.message}${e.code ? ` (code Bungie ${e.code})` : ""}`, true); done = "err"; }
         break;
       }
       if (!done) { log(`Mod « ${frName(n)} » : aucun emplacement libre ou mod non débloqué sur ${SLOTS.find(s => s[0] === k)[1].toLowerCase()}.`, true); bad++; }
@@ -1848,6 +1865,8 @@ async function fillBuild(b, entries) {
 async function importChar(prof, cid, btn) {
   btn.disabled = true; btn.textContent = "Import…";
   try {
+    // Relit l'équipement au moment du clic : celui chargé à la connexion peut être périmé (après « Équiper » ou un changement en jeu).
+    try { const f = await bget(`/Destiny2/${S.mt}/Profile/${S.mid}/?components=200,205,305`, getTok()); if (f && f.characterEquipment) { prof.characters = f.characters; prof.characterEquipment = f.characterEquipment; prof.itemComponents = Object.assign({}, prof.itemComponents, { sockets: (f.itemComponents || {}).sockets }); } } catch (e) {}
     const c = prof.characters.data[cid]; const b = blank(CLASSN[c.classType]); b.name = "Équipement actuel"; b.activity = "Autre";
     for (const [h, k] of Object.entries(STATH)) if (c.stats[h] != null) b.stats[k] = Math.min(200, c.stats[h]);
     const socks = (prof.itemComponents.sockets || {}).data || {};
