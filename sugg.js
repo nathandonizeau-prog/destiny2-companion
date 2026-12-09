@@ -171,7 +171,7 @@
     if (W.surges[s.element]) { sc += 4; why.push(W.surges[s.element]); } else if (s.element === "prismatic" && Object.keys(W.surges).length) sc += 1;
     const c = champs(s), hit = Object.keys(W.champs).filter(k => c.has(k));
     if (hit.length) { sc += 1.5 * hit.length; why.push("Étourdit : " + hit.map(k => CH[k].fr).join(", ")); }
-    if (W.shields[s.element]) { sc += 1; why.push("Brise les boucliers " + EL[s.element][0].toLowerCase() + "s"); }
+    if (W.shields[s.element]) { sc += 1; why.push("Brise les boucliers " + { solar: "solaires", arc: "Arc", void: "du Néant", stasis: "de Stase", strand: "Filobscur" }[s.element]); }
     if (kind && s.activity === kind) sc += 2; else if (s.activity === "Nuit noire / Grandmaître") sc += 1.5;
     return { s, sc, why };
   }
@@ -188,7 +188,9 @@
     const ch = Object.keys(W.champs); if (ch.length) mods.push(`<span class="sgmod">${W.icons.champ ? `<img alt="" src="${BN + W.icons.champ}">` : ""}Champions : ${ch.map(k => CH[k].fr + "s").join(", ")}</span>`);
     const sh = Object.keys(W.shields); if (sh.length) mods.push(`<span class="sgmod">Boucliers : ${sh.map(k => EL[k][0].toLowerCase()).join(", ")}</span>`);
     if (!mods.length) { box.innerHTML = `<h3>Builds de la semaine</h3><p class="sgnote">Aucune surcharge ni champion annoncé par Bungie cette semaine.</p>`; return; }
-    const top = pick(d.list.map(s => scoreWeek(s, W)), 6);
+    // Six builds : deux par classe, pas plus de trois du même élément (un choix pour chaque surcharge).
+    const all = d.list.map(s => scoreWeek(s, W)).sort((a, b) => b.sc - a.sc || a.s.name.localeCompare(b.s.name)), nEl = {}, nCl = {}, top = [];
+    for (const x of all) if (top.length < 6 && (nEl[x.s.element] || 0) < 3 && (nCl[x.s.cls] || 0) < 2) { top.push(x); nEl[x.s.element] = (nEl[x.s.element] || 0) + 1; nCl[x.s.cls] = (nCl[x.s.cls] || 0) + 1; }
     box.innerHTML = `<h3>Builds de la semaine</h3><div class="sgmods">${mods.join("")}</div><div class="sgl">${top.map(x => chip(x.s, x.why)).join("")}</div><p class="sgnote">Modificateurs des raids en Maîtrise de la semaine${(() => { const n = Object.keys(W.byAct || {}).map(id => typeof byId !== "undefined" && byId[id] ? byId[id].fr : "").filter(Boolean); return n.length ? " (" + n.join(", ") + ")" : ""; })()}, lus sur Bungie. Builds choisis pour leur élément (surcharges, boucliers) et leur façon d'étourdir les champions (sous-classe, armes, artefact). Clique pour ouvrir la fiche.</p>`;
     paint(box);
     return W;
