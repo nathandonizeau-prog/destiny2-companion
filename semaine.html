@@ -64,6 +64,7 @@ h2 img{width:28px;height:28px}
 .chip small{color:var(--mute)}
 .progbox p{margin:0 0 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prog{padding:8px 14px 0;font-size:14px;display:grid;gap:3px}.prog:empty{display:none}.prog small{color:var(--mute)}.prog .ok{color:#7ee2a0}.todo{color:#fdba74}.mute{color:var(--mute)}
 .mine p{margin:0;color:var(--mute);font-size:14px}
+.sgc{padding:10px 14px 0}.sgc>small{display:block;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}.sgc .sgl{grid-template-columns:1fr}
 .off{color:var(--mute);font-size:14px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .off a{color:var(--ink)}
 .install{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));background:var(--panel2);border:1px solid #4a5060;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #000a;width:min(560px,calc(100% - 24px));font-size:14px;z-index:5}
@@ -79,6 +80,7 @@ h2 img{width:28px;height:28px}
   </div>
   <div class="reset" id="reset"></div>
   <div class="progbox" id="prog"></div>
+  <div class="mine" id="sgweek"></div>
   <div class="cols">
   <section aria-labelledby="h-raid"><h2 id="h-raid"><img alt="" data-k="raid" hidden>Raids en vedette</h2><div class="grid" id="raids"></div><div class="mine" id="mine-raid"></div></section>
   <section aria-labelledby="h-don"><h2 id="h-don"><img alt="" data-k="donjon" hidden>Donjons en vedette</h2><div class="grid" id="dungeons"></div><div class="mine" id="mine-donjon"></div></section>
@@ -87,6 +89,7 @@ h2 img{width:28px;height:28px}
 </main>
 <div class="install" id="install" hidden><span id="install-t">Installe Build_strat sur ton téléphone pour l'ouvrir comme une appli.</span><button id="install-ok" class="btn pri">Installer</button><button id="install-no" aria-label="Fermer">✕</button></div>
 <script src="d2data.js"></script>
+<script src="sugg.js"></script>
 <script>
 // Fiches (id, type r/d, nom anglais, nom français, rencontres, boss final, image du boss) : mêmes id que strategies.html.
 const $=id=>document.getElementById(id);
@@ -110,6 +113,7 @@ function card(a){
   return `<article class="act"><div class="ban" style="background-image:url('${esc(a.img)}')"><div class="t"><h3>${esc(a.fr)}</h3><small>${esc(a.en)}</small></div></div>
   <div class="meta"><span><b>${a.n}</b> rencontres</span><span>Boss final : <b>${esc(a.boss)}</b></span><span>${a.t==="r"?"6 joueurs":"3 joueurs"}</span></div>
   <div class="prog" data-prog="${a.id}"></div>
+  <div class="sgc"><small>Builds conseillés</small><div data-sgact="${kind}" data-sgid="${a.id}"></div></div>
   <div class="acts"><a class="btn pri" href="strategies.html#${a.id}">Voir le guide</a><a class="btn" href="./?fa=${encodeURIComponent(kind)}">Builds ${kind.toLowerCase()}</a></div></article>`;
 }
 function mine(kind){
@@ -194,16 +198,19 @@ function renderProg(){
   for(const el of document.querySelectorAll("[data-prog]"))el.innerHTML=progHtml(el.dataset.prog);
   const r=$("prog-retry");if(r)r.onclick=()=>{P.exo={};loadProg()};
 }
-let idx=curIdx(),follow=true;
+let idx=curIdx(),follow=true,shown=null;
 function render(){
   const cur=curIdx(),start=resetAt(idx),end=resetAt(idx+1);
   $("title").textContent=idx===cur?"Cette semaine":idx===cur+1?"La semaine prochaine":idx<cur?"Semaine passée":`Dans ${idx-cur} semaines`;
   $("when").textContent=`Du mardi ${fmtD(start)} au mardi ${fmtD(end)}`;
   const r=$("reset");r.classList.toggle("future",idx>cur);
   r.innerHTML=idx===cur?`Prochain reset dans <b>${left(end-Date.now())}</b> · ${esc(fmtDT(end))}`:idx>cur?`Commence ${esc(fmtDT(start))}`:`Terminée ${esc(fmtDT(end))}`;
+  if(shown!==idx){shown=idx;
   $("raids").innerHTML=RAIDS[mod(idx,RAIDS.length)].map(id=>card(byId[id])).join("");
   $("dungeons").innerHTML=DUNGEONS[mod(idx,DUNGEONS.length)].map(id=>card(byId[id])).join("");
   $("mine-raid").innerHTML=mine("Raid");$("mine-donjon").innerHTML=mine("Donjon");
+  // Builds conseillés : modificateurs de la semaine (surcharges, champions, boucliers) puis trois builds par carte.
+  const me=idx;SG.fillWeek($("sgweek"),cur,idx===cur).catch(()=>{}).then(W=>{if(me!==idx)return;for(const el of document.querySelectorAll("[data-sgact]"))SG.forActivity(el,el.dataset.sgact,W,el.dataset.sgid)});}
   renderProg();if(P.state==="ok")exoAll();
   $("prev").disabled=idx<=cur-1;$("next").disabled=idx>=cur+12;$("now").disabled=idx===cur;
 }

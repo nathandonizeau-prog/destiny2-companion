@@ -1948,6 +1948,10 @@ try { const c = localStorage.getItem("d2cls"); if (CLS[c]) S.cls = c; } catch (e
 S.builds = Array.isArray(loc) && loc.length ? loc : examples();
 setStatus(Array.isArray(loc) && loc.length ? "Builds enregistrés sur cet appareil" : "Exemples affichés : crée ton premier build");
 renderAll(); renderBungie();
+// Lien vers une fiche de build conseillé depuis Stratégies ou Cette semaine : index.html?sug=<nom du build>
+{ const P = new URLSearchParams(location.search), n = P.get("sug"), i = n ? SUGG.findIndex(s => s.name === n) : -1;
+  if (i >= 0) { const s = SUGG[i]; S.cls = s.cls; renderAll(); viewBuild(Object.assign(blank(s.cls), s), suggActs(i)); }
+  if (n) { P.delete("sug"); history.replaceState(null, "", location.pathname + (P.toString() ? "?" + P : "") + location.hash); } }
 oauthReturn().then(renderBungie).catch(() => {});
 setTimeout(() => loadSetFr().catch(() => {}), 6000);
 connectStore();
