@@ -1066,7 +1066,8 @@ async function bpost(path, body) {
     if (j.ErrorCode === 1) return j.Response;
     if (j.ThrottleSeconds > 0 || j.ErrorCode === 36 || j.ErrorCode === 51) { await sleep(1000 * Math.max(1, j.ThrottleSeconds || 1)); continue; }
     if (/scope/i.test(j.ErrorStatus || "") || j.ErrorCode === 99 || j.ErrorCode === 2124) { const e = new Error("SCOPE"); e.scope = true; throw e; }
-    throw new Error(j.Message || j.ErrorStatus || "Erreur Bungie");
+    if (j.ErrorCode === 1634 || /AtThisLocation|InActivity/i.test(j.ErrorStatus || "")) { const e = new Error("Bungie refuse pendant une activité : va en orbite ou dans la Tour (ou déconnecte-toi du jeu), puis relance « Équiper »"); e.loc = true; throw e; }
+    throw new Error((j.Message || j.ErrorStatus || "Erreur Bungie") + (j.ErrorStatus ? ` (${j.ErrorStatus})` : ""));
   }
   throw new Error("Bungie limite les actions : réessaie dans un instant.");
 }
@@ -1078,6 +1079,18 @@ function allItems(prof) {
   for (const [cid, inv] of Object.entries(((prof.characterEquipment || {}).data) || {})) for (const it of inv.items) if (it.itemInstanceId) out.push({ it, owner: cid, equipped: true });
   return out;
 }
+// Noms anglais des prises (mods, capacités) : nos noms sont en anglais, alors que def() lit les définitions en français.
+// Sans ça, un mod dont le hash diffère du nôtre (ex. « Weapons » : 3808902618 chez nous, autre variante sur l'armure) n'était jamais retrouvé.
+let PLUGEN = {}; try { PLUGEN = JSON.parse(localStorage.getItem("d2plugen") || "{}"); } catch (e) {}
+let plugenT = null;
+async function enName(h) {
+  h = h >>> 0; if (PLUGEN[h] != null) return PLUGEN[h];
+  try { const d = await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=en`); PLUGEN[h] = d.displayProperties.name || ""; } catch (e) { return ""; }
+  clearTimeout(plugenT); plugenT = setTimeout(() => { try { localStorage.setItem("d2plugen", JSON.stringify(PLUGEN)); } catch (e) {} }, 500);
+  return PLUGEN[h];
+}
+const normN = x => String(x || "").toLowerCase().replace(/\s+mod$/, "").trim();
+async function plugMatch(h, n) { const pd = await def(h); if (sameName(pd.displayProperties.name, n)) return true; return normN(await enName(h)) === normN(n); }
 const sameName = (defName, n) => { if (!defName || !n) return false; const a = defName.toLowerCase(); return a === n.toLowerCase() || a === frName(n).toLowerCase(); };
 // Ordre de préférence : déjà sur le perso, coffre, autre perso (rangé), autre perso (équipé).
 const PREF = cid => x => x.owner === cid ? 0 : !x.owner ? 1 : !x.equipped ? 2 : 3;
@@ -1174,11 +1187,11 @@ async function setSubclass(prof, b, cid, mt, log) {
       if (socks[idx].plugHash >>> 0 === D.h[n]) continue;
       const opts = socketPlugs(prof, cid, iid, (sdef.sockets || {}).socketEntries && sdef.sockets.socketEntries[idx], idx);
       let ph = opts.includes(D.h[n]) ? D.h[n] : null;
-      if (!ph) for (const h of opts) { const pd = await def(h); if (sameName(pd.displayProperties.name, n)) { ph = h; break; } }
+      if (!ph) for (const h of opts) { if (await plugMatch(h, n)) { ph = h; break; } }
       if (!ph) { log(`« ${frName(n)} » n'est pas disponible dans cet emplacement.`, true); continue; }
       if ((socks[idx].plugHash >>> 0) === ph) continue;
       try { await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: idx, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt }); log(`${frName(n)} posé.`); }
-      catch (e) { if (e.scope) throw e; log(`${frName(n)} : ${e.message}`, true); }
+      catch (e) { if (e.scope || e.loc) throw e; log(`${frName(n)} : ${e.message}`, true); }
       await sleep(350);
     }
   }
@@ -1210,19 +1223,19 @@ async function applyMods(b, cid, mt, log) {
     for (const n of names) {
       let done = false;
       // Déjà posé ?
-      for (const i of modIdx) if (!used.has(i) && (socks[i].plugHash >>> 0) === D.h[n]) { used.add(i); done = true; break; }
+      for (const i of modIdx) if (!used.has(i) && socks[i].plugHash && ((socks[i].plugHash >>> 0) === D.h[n] || await plugMatch(socks[i].plugHash, n))) { used.add(i); done = true; break; }
       if (done) { ok++; continue; }
       for (const i of modIdx) {
         if (used.has(i)) continue;
         const opts = socketPlugs(prof, cid, iid, entries[i], i);
         let ph = D.h[n] && opts.includes(D.h[n]) ? D.h[n] : null;
         // Repli par le nom (FR ou EN) : le hash connu de l'appli peut différer de la version du mod débloquée sur le compte.
-        if (!ph) for (const h of opts) { const pd = await def(h); if (sameName(pd.displayProperties.name, n)) { ph = h; break; } }
+        if (!ph) for (const h of opts) { if (await plugMatch(h, n)) { ph = h; break; } }
         if (!ph) continue;
         try {
           await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: i, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt });
           used.add(i); done = true; ok++; await sleep(350);
-        } catch (e) { if (e.scope) throw e; log(`${frName(n)} : ${e.message}`, true); done = "err"; }
+        } catch (e) { if (e.scope || e.loc) throw e; log(`${frName(n)} : ${e.message}`, true); done = "err"; }
         break;
       }
       if (!done) { log(`Mod « ${frName(n)} » : aucun emplacement libre ou mod non débloqué sur ${SLOTS.find(s => s[0] === k)[1].toLowerCase()}.`, true); bad++; }
@@ -1245,7 +1258,7 @@ async function equipBuild(b) {
     if (!chars.length) throw new Error(`Tu n'as pas de ${CLS[b.cls]}.`);
     const cid = chars[0].characterId;
     const toEquip = []; const keep = new Set(); const items = allItems(prof);
-    const fail = (n, e) => { if (e.scope) throw e; log(`${n} : ${e instanceof TypeError ? "Bungie ne répond pas" : e.message}.`, true); };
+    const fail = (n, e) => { if (e.scope || e.loc) throw e; log(`${n} : ${e instanceof TypeError ? "Bungie ne répond pas" : e.message}.`, true); };
     // 1. Choix des objets : armes par nom, armure par l'optimiseur (coffre + tous les persos, ensemble visé compris).
     const wx = [];
     for (const k of ["kinetic", "energy", "power"]) {
@@ -1282,8 +1295,13 @@ async function equipBuild(b) {
       const names = []; for (const e of ko) { const t = toEquip.find(([x]) => x.it.itemInstanceId === e.itemInstanceId); if (t) names.push((await def(t[0].it.itemHash)).displayProperties.name); }
       log(ko.length ? `${toEquip.length - ko.length} objet(s) équipé(s). Refusé(s) : ${names.join(", ") || ko.length} (deux exotiques, en activité ou niveau trop bas ; il reste dans ton inventaire).` : `${toEquip.length} objet(s) équipé(s).`, !!ko.length);
     }
+    // Les mods de stat proposés par l'optimiseur sont posés même si « Appliquer au build » n'a pas été cliqué (et gardés dans le build).
+    if (opt && opt.mods && opt.mods.length) {
+      const order = ["helmet", "arms", "chest", "legs", "class"]; opt.mods.forEach((k, i) => { b.mods[order[i]][0] = MODN[k]; });
+      saveSoon(b); log(`Mods de stat de l'optimiseur ajoutés au build : ${opt.mods.map(k => STATS.find(x => x[0] === k)[1] + " +10").join(", ")}.`);
+    }
     await setSubclass(prof, b, cid, mt, log);
-    try { await applyMods(b, cid, mt, log); } catch (e) { if (e.scope) throw e; log("Mods d'armure : " + (e instanceof TypeError ? "Bungie ne répond pas." : e.message), true); }
+    try { await applyMods(b, cid, mt, log); } catch (e) { if (e.scope || e.loc) throw e; log("Mods d'armure : " + (e instanceof TypeError ? "Bungie ne répond pas." : e.message), true); }
     if ((b.artifact || []).length) { const act = artActive(cid); const todo = b.artifact.filter(n => !act.has(normA(n))); log(todo.length ? `Artefact à activer en jeu (impossible depuis un site) : ${todo.join(", ")}.` : "Perks d'artefact du build déjà actifs.", !!todo.length); }
     log("Terminé."); OPT.items = null; OPT.last = null;
   } catch (e) {
