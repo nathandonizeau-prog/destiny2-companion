@@ -19,10 +19,10 @@ async function pdef(h){if(!PD[h]){try{const d=await bget(`/Destiny2/Manifest/Des
 const typeOf=n=>{const w=A.data[n],d=WD[w.h[0]];return (d&&d[2])||w.t||""};
 const frOf=n=>{const d=WD[A.data[n].h[0]];return (d&&d[0])||n};
 function list(){const q=nk(A.q);return A.names.filter(n=>(!q||nk(n).includes(q)||nk(frOf(n)).includes(q))&&(!A.type||typeOf(n)===A.type)&&(!A.mine||A.R[n])&&(!A.pin||PIN[n]))}
-function perk(h,hit){const p=PD[h];const nm=p?p[0]:"…";const tip=p?(p[0]+(p[3]?" — "+p[3]:"")):"";
-  return `<span class="pk${hit?" ok":""}" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(nm)}">${p&&p[1]?`<img alt="" src="https://www.bungie.net${esc(p[1])}">`:`<i>${esc(nm.slice(0,2))}</i>`}</span>`}
+function perk(h,hit,top){const p=PD[h];const nm=p?p[0]:"…";const tip=p?(p[0]+(p[3]?" — "+p[3]:"")):"";
+  return `<span class="pk${hit?" ok":""}${top?" top":""}" tabindex="0" data-tip="${esc((top?"★ Meilleur choix : ":"")+tip)}" aria-label="${esc(nm)}">${p&&p[1]?`<img alt="" src="https://www.bungie.net${esc(p[1])}">`:`<i>${esc(nm.slice(0,2))}</i>`}</span>`}
 function card(n){const w=A.data[n],d=WD[w.h[0]]||[],t=typeOf(n),r=A.R[n];const have=r?new Set(r.best.hits):new Set();
-  const cols=w.c.map(c=>{const p=PD[c[0]];return `<div class="col"><small>${esc(p&&p[2]||"Perk")}</small><div>${c.map(h=>perk(h,have.has(h))).join("")}</div></div>`}).join("");
+  const cols=w.c.map(c=>{const p=PD[c[0]];return `<div class="col"><small>${esc(p&&p[2]||"Perk")}</small><div>${c.map((h,i)=>perk(h,have.has(h),i===0)).join("")}</div></div>`}).join("");
   const stats=w.mw.length?`Chef-d'œuvre conseillé : <b>${esc(w.mw.join(" ou "))}</b>`:"";
   return `<div class="box"><div class="wh">${d[1]?`<img alt="" src="https://www.bungie.net${esc(d[1])}">`:`<span class="ph"></span>`}<div><h3>${esc(d[0]||n)}</h3><small>${esc(t)}${d[0]&&d[0]!==n?" · "+esc(n):""}</small></div><span class="src">${esc(w.s)}</span></div>
   <div class="cols">${cols}</div>

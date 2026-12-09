@@ -81,7 +81,7 @@ h2 img{width:28px;height:28px}
 .load{color:var(--mute);font-size:14px}
 .tools input,.tools select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:42px}.tools input{flex:1 1 220px}
 .cols{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.col{display:grid;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}.col small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.col div{display:flex;gap:6px}
-.pk{position:relative;width:40px;height:40px;border-radius:50%;background:#0b0c10;border:2px solid transparent;display:inline-grid;place-items:center;cursor:help}.pk img{width:100%;height:100%;border-radius:50%}.pk i{font-style:normal;font-size:12px;color:var(--mute)}.pk.ok{border-color:#7ee2a0}
+.pk{position:relative;width:40px;height:40px;border-radius:50%;background:#0b0c10;border:2px solid transparent;display:inline-grid;place-items:center;cursor:help}.pk img{width:100%;height:100%;border-radius:50%}.pk i{font-style:normal;font-size:12px;color:var(--mute)}.pk.top{border-color:#cea93c;box-shadow:0 0 0 2px #cea93c55,0 0 10px #cea93c99}.pk.ok{border-color:#7ee2a0}.pk.ok.top{border-color:#7ee2a0;box-shadow:0 0 0 3px #cea93c,0 0 10px #cea93c99}
 .pk[data-tip]:not([data-tip=""]):hover::after,.pk[data-tip]:not([data-tip=""]):focus::after{content:attr(data-tip);position:absolute;left:-4px;bottom:calc(100% + 6px);width:max-content;max-width:260px;background:#0b0c10;border:1px solid #4a5060;border-radius:6px;padding:6px 8px;font-size:13px;line-height:1.35;z-index:5;white-space:normal}
 .src{margin-left:auto;font-size:12px;color:var(--mute);text-align:right;max-width:40%}.st{margin:6px 0 0;font-size:14px;color:var(--mute)}.st b{color:var(--ink)}
 #more{margin:6px auto 0;display:flex}
@@ -98,12 +98,12 @@ h2 img{width:28px;height:28px}
   <div class="tools"><input id="q" type="search" placeholder="Chercher une arme (français ou anglais)" aria-label="Chercher une arme"><select id="ftype" aria-label="Type d'arme"><option value="">Tous les types</option></select><button id="fpin" aria-pressed="false">Armes des builds conseillés</button><button id="fmine" aria-pressed="false" disabled>Seulement mes armes</button></div>
   <div class="sum" id="sum"></div>
   <div id="list"></div>
-  <p class="off">Meilleurs perks JcE : rolls recommandés par la communauté (wishlist de DIM, compilée à partir de créateurs comme Aegis, pandapaxxy, Mercules904…), du plus conseillé au moins conseillé dans chaque colonne. Survole ou touche une icône pour voir le nom du perk. Un perk entouré de vert est sur ton exemplaire (posé ou au choix). « Stats à viser » : conseil général par type d'arme. Les exotiques ont des perks fixes et n'apparaissent pas ici.</p>
+  <p class="off">Meilleurs perks JcE : rolls recommandés par la communauté (wishlist de DIM, compilée à partir de créateurs comme Aegis, pandapaxxy, Mercules904…), du plus conseillé au moins conseillé dans chaque colonne. Survole ou touche une icône pour voir le nom du perk. Le perk doré est le meilleur choix de sa colonne. Un perk entouré de vert est sur ton exemplaire (posé ou au choix). « Stats à viser » : conseil général par type d'arme. Les exotiques ont des perks fixes et n'apparaissent pas ici.</p>
 </main>
 <div class="install" id="install" hidden><span id="install-t">Installe Build_strat sur ton téléphone pour l'ouvrir comme une appli.</span><button id="install-ok" class="btn pri">Installer</button><button id="install-no" aria-label="Fermer">✕</button></div>
 <script src="d2data.js"></script>
 <script src="godrolls.js?v=49"></script><!-- gardé pour un ancien armes.js encore en cache -->
-<script src="armes.js?v=50"></script>
+<script src="armes.js?v=51"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
