@@ -225,17 +225,22 @@ const ic = n => n ? `<img class="ic" alt="" loading="lazy" data-ic="${esc(n)}">`
 const lb = n => `<span data-lb="${esc(n)}">${esc(n)}</span>`;
 let IC = {}, XH = {}; try { IC = JSON.parse(localStorage.getItem("d2icons") || "{}"); XH = JSON.parse(localStorage.getItem("d2xh") || "{}"); } catch (e) {}
 for (const k in XH) if (!D.h[k]) D.h[k] = XH[k];
-const WANT = new Set(); let inflight = 0, netOk = !!BUNGIE.apiKey, ptimer = null;
+// Anciennes versions : une limite de requêtes Bungie était mise en cache comme « pas d'icône » pour toujours. On purge ces entrées vides une fois.
+try { if (!localStorage.getItem("d2icv3")) { for (const k in IC) if (!IC[k] || !IC[k].i) delete IC[k]; localStorage.setItem("d2icons", JSON.stringify(IC)); localStorage.setItem("d2icv3", "1"); } } catch (e) {}
+const WANT = new Set(); let inflight = 0, netOk = !!BUNGIE.apiKey, ptimer = null, netFails = 0, pauseUntil = 0;
 function look(key) { const x = IC[key]; if (!x && netOk) { WANT.add(key); pump(); } return x; }
+// Échec réseau ou limite Bungie : on remet la demande dans la file et on fait une pause (plus longue à chaque échec d'affilée).
+function netFail(key) { WANT.add(key); netFails++; pauseUntil = Date.now() + Math.min(30000, 1500 * netFails); if (netFails > 12) netOk = false; setTimeout(pump, Math.min(30000, 1500 * netFails) + 50); }
 function pump() {
-  while (inflight < 6 && WANT.size && netOk) {
+  if (Date.now() < pauseUntil) return;
+  while (inflight < 4 && WANT.size && netOk && Date.now() >= pauseUntil) {
     const key = WANT.values().next().value; WANT.delete(key); if (IC[key]) continue; inflight++;
     const [t, h] = key.split(":");
-    if (t === "n") { byName(key.slice(2)).finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); }); continue; }
+    if (t === "n") { byName(key.slice(2)).then(r => { if (r === "retry") netFail(key); }).finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); }); continue; }
     if (t === "p") { fetchPrism().finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); }); continue; }
     bget(`/Destiny2/Manifest/${t === "d" ? "DestinyDamageTypeDefinition" : t === "s" ? "DestinyStatDefinition" : "DestinyInventoryItemDefinition"}/${h}/?lc=fr`)
-      .then(d => { IC[key] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "", c: d.classType }; })
-      .catch(e => { if (e instanceof TypeError) netOk = false; else IC[key] = { n: "", i: "" }; })
+      .then(d => { netFails = 0; IC[key] = { n: d.displayProperties.name || "", i: d.displayProperties.icon || "", c: d.classType }; })
+      .catch(e => { if (e instanceof TypeError || e.transient) netFail(key); else IC[key] = { n: "", i: "" }; })
       .finally(() => { inflight--; pump(); clearTimeout(ptimer); ptimer = setTimeout(() => { try { localStorage.setItem("d2icons", JSON.stringify(IC)); } catch (e) {} paint(); }, 250); });
   }
 }
@@ -250,7 +255,7 @@ async function byName(n) {
       const res = ((r.results || {}).results || []).filter(x => x.displayProperties && x.displayProperties.icon);
       hit = res.find(x => norm(x.displayProperties.name) === norm(n)) || null;
       if (hit) break;
-    } catch (e) { if (e instanceof TypeError) { netOk = false; return; } }
+    } catch (e) { if (e instanceof TypeError || e.transient) return "retry"; }
   }
   IC["n:" + n] = hit ? { n: hit.displayProperties.name, i: hit.displayProperties.icon } : { n: "", i: "" };
   if (hit && !D.h[n]) { const h = hit.hash >>> 0; D.h[n] = h; XH[n] = h; try { localStorage.setItem("d2xh", JSON.stringify(XH)); } catch (e) {} }
@@ -368,6 +373,9 @@ function extLinks(b) {
   L.push([`https://www.youtube.com/results?search_query=${encodeURIComponent("destiny 2 " + q)}`, `Vidéos YouTube : « destiny 2 ${q} »`]);
   return `<section><h4>Builds similaires ailleurs</h4><ul class="ext">${L.map(([u, t]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></section>`;
 }
+// Depuis une fiche : ouvrir l'éditeur, ou l'éditeur avec l'optimiseur d'armure lancé.
+function editBuild(id, opt) { openBuild(id); if (!opt) return; setTimeout(() => { const o = $("optb"); if (o) o.scrollIntoView({ block: "center" }); const b = curB(); if (b) runOpt(b); }, 60); }
+function suggActs(i) { return [["Fermer"], ["Copier et optimiser l'armure", () => { copySugg(i); editBuild(S.cur, true); }], ["Copier et modifier", () => copySugg(i), true]]; }
 function viewBuild(b, actions, statNote) { ask(b.name, sheet(b, statNote), actions); paint(); }
 function renderCards() {
   const l = visible();
@@ -503,10 +511,12 @@ let SFR = {}; try { SFR = JSON.parse(localStorage.getItem("d2sets2") || "{}"); }
 // Noms et effets en français lus dans le manifeste (clé API seule), mis en cache.
 async function loadSetFr() {
   if (!BUNGIE.apiKey || Object.keys(SFR).length >= Object.keys(SETS).length) return;
-  await Promise.all(Object.entries(SETS).filter(([n]) => !SFR[n]).map(async ([n, v]) => { try {
+  // Deux requêtes à la fois au plus, pour ne pas épuiser la limite Bungie au détriment des icônes.
+  const todo = Object.entries(SETS).filter(([n]) => !SFR[n]);
+  await Promise.all([0, 1].map(async () => { while (todo.length) { const [n, v] = todo.shift(); try {
     const d = await bget(`/Destiny2/Manifest/DestinyEquipableItemSetDefinition/${v[0]}/?lc=fr`); const o = { n: (d.displayProperties || {}).name || n, i: (d.displayProperties || {}).icon || "", p: {} };
     for (const sp of d.setPerks || []) { try { const pd = await bget(`/Destiny2/Manifest/DestinySandboxPerkDefinition/${sp.sandboxPerkHash >>> 0}/?lc=fr`); o.p[sp.requiredSetCount] = [pd.displayProperties.name, pd.displayProperties.description]; } catch (e) {} }
-    SFR[n] = o; } catch (e) {} }));
+    SFR[n] = o; } catch (e) { if (!(e instanceof TypeError || e.transient)) SFR[n] = { n }; } await sleep(150); } }));
   try { localStorage.setItem("d2sets2", JSON.stringify(SFR)); } catch (e) {}
   renderDrawer(); paint();
 }
@@ -1213,7 +1223,7 @@ function openBuild(id) { S.cur = id; renderDrawer(); paint(); const n = $("f-nam
 function newBuild() { const b = blank(S.cls); S.builds.push(b); persist(b); openBuild(b.id); refresh(); const n = $("f-name"); if (n) n.select(); }
 $("tabs").addEventListener("click", e => { const c = e.target.closest("[data-c]"); if (!c) return; S.cls = c.dataset.c; S.cur = null; renderAll(); });
 $("cards").addEventListener("click", e => { if (e.target.closest("[data-new]")) return newBuild();
-  const v = e.target.closest("[data-view]"); if (v) { const b = S.builds.find(x => x.id === v.dataset.view); if (b) viewBuild(b, [["Fermer"], ["Partager (lien)", () => shareBuild(b)], ["Modifier", () => openBuild(b.id), true]]); return; } const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
+  const v = e.target.closest("[data-view]"); if (v) { const b = S.builds.find(x => x.id === v.dataset.view); if (b) viewBuild(b, [["Fermer"], ["Partager (lien)", () => shareBuild(b)], ["Optimiser l'armure", () => editBuild(b.id, true)], ["Modifier le stuff", () => editBuild(b.id), true]]); return; } const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); });
 $("ingame").addEventListener("click", e => {
   const q = e.target.closest("[data-lde]"); if (q) return equipLoadout(q.dataset.cid, +q.dataset.lde, q);
   const c = e.target.closest("[data-ldc]"); if (c) return copyLd(c.dataset.ldc);
@@ -1223,9 +1233,9 @@ $("sugg").addEventListener("change", e => { if (e.target.id === "sfexo") { S.sf.
 $("sugg").addEventListener("click", e => { if (e.target.closest("a")) return;
   const fb = e.target.closest("[data-sf]"); if (fb) { const k = fb.dataset.sf, v = fb.dataset.v; S.sf[k] = S.sf[k] === v ? "" : v; renderSugg(); paint(); return; }
   if (e.target.closest("[data-sfx]")) { S.sf = { element: "", role: "", activity: "", own: "", exo: "" }; renderSugg(); paint(); return; }
-  const v = e.target.closest("[data-view]"); if (v) { const i = +v.dataset.view.slice(1); const s = SUGG[i]; viewBuild(Object.assign(blank(s.cls), s), [["Fermer"], ["Copier dans mes builds", () => copySugg(i), true]]); return; } const c = e.target.closest("[data-copy]"); if (c) return copySugg(+c.dataset.copy);
+  const v = e.target.closest("[data-view]"); if (v) { const i = +v.dataset.view.slice(1); const s = SUGG[i]; viewBuild(Object.assign(blank(s.cls), s), suggActs(i)); return; } const c = e.target.closest("[data-copy]"); if (c) return copySugg(+c.dataset.copy);
   // Un clic sur la carte ouvre la fiche en lecture ; seule la touche « Copier » ajoute le build aux tiens.
-  const g = e.target.closest("[data-sug]"); if (g) { const i = +g.dataset.sug; const s = SUGG[i]; viewBuild(Object.assign(blank(s.cls), s), [["Fermer"], ["Copier dans mes builds", () => copySugg(i), true]]); } });
+  const g = e.target.closest("[data-sug]"); if (g) { const i = +g.dataset.sug; const s = SUGG[i]; viewBuild(Object.assign(blank(s.cls), s), suggActs(i)); } });
 $("cards").addEventListener("keydown", e => { if (e.key === "Enter") { const c = e.target.closest("[data-id]"); if (c) openBuild(c.dataset.id); } });
 $("q").addEventListener("input", e => { S.q = e.target.value; refresh(); });
 $("fa").innerHTML = `<option value="">Toutes les activités</option>` + ACT.map(a => `<option>${a}</option>`).join("");
@@ -1420,7 +1430,10 @@ const ls = k => { try { return localStorage.getItem(k); } catch (e) { return nul
 function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
 async function bget(path, tok) {
   const r = await fetch(BAPI + path, { headers: Object.assign({ "X-API-Key": BUNGIE.apiKey }, tok ? { Authorization: "Bearer " + tok.access } : {}) });
-  const j = await r.json(); if (j.ErrorCode !== 1) throw new Error(j.Message || "Erreur Bungie"); return j.Response;
+  // Erreur passagère (limite de requêtes, maintenance, réponse non JSON) : marquée « transient » pour être réessayée, jamais mise en cache.
+  let j; try { j = await r.json(); } catch (e) { const x = new Error("Bungie ne répond pas (" + r.status + ")"); x.transient = true; throw x; }
+  if (j.ErrorCode !== 1) { const x = new Error(j.Message || "Erreur Bungie"); x.code = j.ErrorCode; x.transient = j.ThrottleSeconds > 0 || [5, 35, 36, 51, 1618, 1672].includes(j.ErrorCode) || r.status >= 500 || r.status === 429; throw x; }
+  return j.Response;
 }
 async function oauthReturn() {
   const p = new URLSearchParams(location.search); const code = p.get("code");
@@ -1583,7 +1596,7 @@ S.builds = Array.isArray(loc) && loc.length ? loc : examples();
 setStatus(Array.isArray(loc) && loc.length ? "Builds enregistrés sur cet appareil" : "Exemples affichés : crée ton premier build");
 renderAll(); renderBungie();
 oauthReturn().then(renderBungie).catch(() => {});
-loadSetFr().catch(() => {});
+setTimeout(() => loadSetFr().catch(() => {}), 6000);
 connectStore();
 importFromHash();
 // Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)
