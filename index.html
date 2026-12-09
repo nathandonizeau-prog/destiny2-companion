@@ -114,7 +114,7 @@ dialog::backdrop{background:#000a}
 .gr{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:8px;background:#ffffff05}.grh{display:flex;align-items:center;gap:8px;font-size:15px}.grh a{margin-left:auto;font-size:12px;color:var(--mute)}.grc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.grp{display:grid;gap:2px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}.grp small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.grp i{font-style:normal}.grp i.ok{color:#7ee2a0}.grp i.ok::before{content:'✓ '}.grp em{color:var(--mute);font-size:11px;font-style:normal}.grm{margin:4px 0 0;font-size:13px;color:var(--mute)}.grm.okc{color:#7ee2a0}</style>
 </head>
 <body>
-<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a></nav>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><a href="semaine.html">Cette semaine</a><a href="./" aria-current="page">Builds</a><a href="strategies.html">Stratégies</a><a href="collections.html">Collections</a><a href="armes.html">Armes</a></nav>
 <div class="bar">
   <h1>Builds</h1>
   <div class="tabs" role="group" aria-label="Classe" id="tabs"></div>
@@ -143,6 +143,7 @@ dialog::backdrop{background:#000a}
 </dialog>
 <dialog id="dlg"><form method="dialog" id="dlgf"><div class="pk-h"><h2 id="dlgt"></h2><button type="button" class="ghost x" id="dlgx" aria-label="Fermer" title="Fermer" onclick="this.closest('dialog').close()">✕</button></div><div id="dlgb"></div><div class="pk-b" id="dlga"></div></form></dialog>
 <script src="optim.js"></script>
+<script src="godrolls.js"></script>
 <script>
 {
 // ---------- Configuration Bungie (à remplir quand l'appli sera hébergée hors de claude.ai) ----------
@@ -488,15 +489,6 @@ const MODS = {
   sup: { helmet: ["Super", "Harmonic Siphon", "Power Preservation"], arms: ["Class", "Bolstering Detonation", "Momentum Transfer"], chest: ["Health", "Concussive Dampener", "Emergency Reinforcement"], legs: ["Class", "Recuperation", "Better Already"], class: ["Super", "Time Dilation", "Distribution"] },
   pvp: { helmet: ["Weapons", "Hands on", "Special Ammo Finder"], arms: ["Melee", "Heavy Handed", "Fastball"], chest: ["Health", "Sniper Damage Resistance", "Melee Damage Resistance"], legs: ["Class", "Recuperation", "Better Already"], class: ["Class", "Utility Kickstart", "Outreach"] } };
 // Type de munitions des armes utilisées dans les builds conseillés (règle de Nate : une normale, une spéciale, une lourde).
-// God rolls JcE des armes légendaires des builds conseillés (une ligne par arme ; noms anglais du jeu, plusieurs choix possibles par colonne ; vérifiés le 2026-12-09 sur la source indiquée).
-const GOD = {
-  "Rose": { c: [["Fluted Barrel"], ["Tactical Mag"], ["Firefly"], ["Explosive Payload"]], mw: "Maniement", src: "blueberries.gg (juin 2026)", url: "https://www.blueberries.gg/weapons/rose-god-rolls/" },
-  "Forbearance": { c: [["Quick Launch"], ["High-Velocity Rounds"], ["Ambitious Assassin"], ["Chain Reaction", "One for All"], ["Indomitability"]], mw: "Rechargement", src: "ONE Esports", url: "https://www.oneesports.gg/gaming/destiny-2-forbearance-god-roll/" },
-  "Supremacy": { c: [["Arrowhead Brake"], ["Appended Mag"], ["Rewind Rounds", "Rapid Hit"], ["Bait and Switch", "Vorpal Weapon", "Fourth Time's the Charm"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/2884596447-the-supremacy" },
-  "Apex Predator": { c: [["Hard Launch"], ["Impact Casing"], ["Reconstruction"], ["Bait and Switch"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/1851777734-apex-predator" },
-  "Calus Mini-Tool": { c: [["Smallbore"], ["Flared Magwell"], ["Unrelenting"], ["Incandescent"]], src: "Mobalytics", url: "https://mobalytics.gg/destiny-2/weapons/legendary/2490988246-calus-mini-tool" },
-};
-GOD["The Supremacy"] = GOD["Supremacy"];
 const AMMO = {"Rose": "normal", "Calus Mini-Tool": "normal", "Ace of Spades": "normal", "The Last Word": "normal", "Thorn": "normal", "Quicksilver Storm": "normal", "Osteo Striga": "normal", "Cryosthesia 77K": "normal", "Final Warning": "normal", "Verglas Curve": "normal", "Riskrunner": "normal", "Graviton Lance": "normal", "Collective Obligation": "normal", "Polaris Lance": "normal", "Hard Light": "normal", "Centrifuse": "normal", "Sunshot": "normal", "Truth": "heavy", "Monte Carlo": "normal", "Trinity Ghoul": "normal", "Third Iteration": "normal", "Supremacy": "special", "Forbearance": "special", "Still Hunt": "special", "Bastion": "special", "Conditional Finality": "special", "Divinity": "special", "Coldheart": "special", "Prometheus Lens": "special", "Ager's Scepter": "special", "Hierarchy of Needs": "special", "Apex Predator": "heavy", "Praxic Blade": "heavy", "Legend of Acrius": "heavy", "Thunderlord": "heavy", "Gjallarhorn": "heavy", "Xenophage": "heavy", "Deterministic Chaos": "heavy", "Euphony": "heavy", "Winterbite": "heavy", "Sleeper Simulant": "heavy"};
 const AMMON = { normal: "Munitions normales", special: "Munitions spéciales", heavy: "Munitions lourdes" };
 const ROLES = ["DPS boss", "Nettoyage", "Soutien", "Survie"];
@@ -1886,7 +1878,7 @@ addEventListener("hashchange", importFromHash);
 
 // ---------- Bungie API (actif seulement quand l'appli est hébergée et configurée) ----------
 const BAPI = "https://www.bungie.net/Platform";
-const LOGIN_NEXT = ["semaine", "collections"];
+const LOGIN_NEXT = ["semaine", "collections", "armes"];
 // Jeton gardé dans localStorage (valable une heure) pour que « Cette semaine » puisse aussi lire ta progression.
 const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 function getTok() { try { const t = JSON.parse(localStorage.getItem("btok") || sessionStorage.getItem("btok") || "null"); return t && t.exp > Date.now() ? t : null; } catch (e) { return null; } }
