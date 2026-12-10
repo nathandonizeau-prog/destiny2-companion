@@ -25,3 +25,9 @@ Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) 
 - `collections.html` (+ `collections.js`) : exotiques et armes de raid/donjon manquantes. Première visite : lecture du fichier DestinyCollectibleDefinition du manifeste (anglais pour reconnaître la source, français pour l'affichage), puis index gardé dans le navigateur. `d2data.js` regroupe les données partagées (raids, donjons, rotation, exotiques, accès Bungie).
 - `strategies.html` : « Mode escouade » pour répartir les rôles de chaque rencontre entre les joueurs, partager la compo par lien (`#squad=`) ou la copier pour Discord ; chacun choisit son nom et voit son rôle dans le mode raid.
 - Page Builds : « Nettoyage du coffre » (`coffre.js`) propose, sans rien démanteler, les armes en double sans god roll et les armures battues par une pièce du même perso, emplacement et set. Jamais : verrouillé, fabriqué, chef-d'œuvre, exotique, équipé, ni le dernier exemplaire. God rolls : wishlist DIM voltron compactée dans `data/wishlist.txt` (régénérer avec `tools/build-wishlist.py`).
+
+## Côté Path of Exile 2
+- Sélecteur « Destiny 2 / Path of Exile 2 » dans la barre du haut. Les pages Destiny ne bougent pas (la connexion Bungie redirige vers la racine).
+- `poe2/` : accueil, builds par ascendance, fin de partie, boss, campagne (contenu écrit après la 1.0 du 11 décembre 2026, d'après des sources à jour).
+- `poe2/pob.html` + `pob.js` : lecteur de codes Path of Building 2 (base64 url-safe + zlib + XML `<PathOfBuilding2>`), décodé dans le navigateur.
+- Pas d'import de personnage : GGG n'accepte plus de nouvelles applications OAuth pour l'instant (pathofexile.com/developer).

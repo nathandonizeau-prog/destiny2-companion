@@ -3,8 +3,9 @@
 // Fichiers du site (scripts, données) : réseau d'abord aussi, sinon une page récente tournait avec un ancien script (onglet Armes vide le 2026-12-09).
 // GitHub Pages met les fichiers 10 min en cache HTTP : on revalide (no-cache) pour toujours avoir la dernière version.
 // Les appels à bungie.net et aux autres sites ne passent pas par ici.
-const CACHE = "buildstrat-v5";
+const CACHE = "buildstrat-v6";
 const CORE = ["./", "semaine.html", "strategies.html", "collections.html", "collections.js", "armes.html", "armes.js", "godrolls.js", "data/godrolls.json", "coffre.js", "optim.js", "d2data.js", "sugg.js", "manifest.webmanifest", "pwa.js",
+  "poe2/", "poe2/poe2.css", "poe2/pob.html", "poe2/pob.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lire un build PoB · Path of Exile 2 · Build_strat</title>
+<meta name="description" content="Lis un code Path of Building 2 : classe, gemmes, objets et stats.">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0c0b0e">
+<link rel="icon" href="../icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="poe2.css">
+</head>
+<body>
+<nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><span class="game" role="group" aria-label="Jeu"><a href="../">Destiny 2</a><a class="on" href="./" aria-current="true">Path of Exile 2</a></span><a href="./">Accueil</a><a href="builds.html">Builds</a><a href="fin-de-partie.html">Fin de partie</a><a href="boss.html">Boss</a><a href="campagne.html">Campagne</a><a href="pob.html" aria-current="page">Lire un build PoB</a></nav>
+<main>
+<div class="head"><h1>Lire un build Path of Building</h1><p>Colle un code de build Path of Building 2 (bouton « Generate » de l'onglet Import/Export, ou « Copy PoB » sur poe.ninja). Tout se passe dans ton navigateur, rien n'est envoyé.</p></div>
+<section><textarea id="code" rows="5" spellcheck="false" placeholder="eNrtfdty2..." style="width:100%;font:13px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="go">Lire le build</button><button class="btn" id="paste">Coller</button><button class="btn" id="clear">Effacer</button></div>
+<p id="msg" class="mute" role="status"></p></section>
+<div id="out"></div>
+</main>
+<footer>Site de fan, non affilié à Grinding Gear Games ni approuvé par eux. Path of Exile est une marque de Grinding Gear Games.</footer>
+<script src="pob.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("../sw.js").catch(()=>{}));</script>
+</body>
+</html>
