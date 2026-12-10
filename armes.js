@@ -12,10 +12,15 @@ const ADV={"Canon à main":"Portée, Stabilité, Maniement","Fusil automatique":
  "Lance-roquettes":"Vitesse du projectile, Rayon d'explosion, Maniement","Lance-grenades":"Vitesse du projectile, Rayon d'explosion, Rechargement"};
 const PIN={"Rose":"Rose","Forbearance":"Forbearance","The Supremacy":"Supremacy","Apex Predator":"Apex Predator","CALUS Mini-Tool":"Calus Mini-Tool"};
 const A={data:{},names:[],R:{},q:"",type:"",mine:false,pin:false,shown:40,busy:""};
-let WD={},PD={};try{WD=JSON.parse(localStorage.getItem("d2arm-w")||"{}");PD=JSON.parse(localStorage.getItem("d2arm-p")||"{}")}catch(e){}
-let svT=null;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem("d2arm-w",JSON.stringify(WD));localStorage.setItem("d2arm-p",JSON.stringify(PD))}catch(e){}},400)};
+let WD={},PD={},SRC={};try{WD=JSON.parse(localStorage.getItem("d2arm-w")||"{}");PD=JSON.parse(localStorage.getItem("d2arm-p")||"{}");SRC=JSON.parse(localStorage.getItem("d2arm-s")||"{}")}catch(e){}
+let svT=null;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem("d2arm-w",JSON.stringify(WD));localStorage.setItem("d2arm-p",JSON.stringify(PD));localStorage.setItem("d2arm-s",JSON.stringify(SRC))}catch(e){}},400)};
 async function wdef(h){if(!WD[h]){try{const d=await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`);WD[h]=[d.displayProperties.name||"",d.displayProperties.icon||"",SUB[d.itemSubType]||d.itemTypeDisplayName||"",(d.inventory||{}).tierType||0];save()}catch(e){return null}}return WD[h]}
 async function pdef(h){if(!PD[h]){try{const d=await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`);PD[h]=[d.displayProperties.name||"",d.displayProperties.icon||"",d.itemTypeDisplayName||"",(d.displayProperties.description||"").slice(0,300)];save()}catch(e){return null}}return PD[h]}
+// Où l'obtenir : texte « source » de l'objet de collection (manifeste, en français), essayé sur chaque version de l'arme.
+async function srcOf(n){if(SRC[n]!=null)return;let out="";
+  for(const h of A.data[n].h.slice(0,4)){try{const d=await bget(`/Destiny2/Manifest/DestinyInventoryItemDefinition/${h}/?lc=fr`);if(!d.collectibleHash)continue;
+    const c=await bget(`/Destiny2/Manifest/DestinyCollectibleDefinition/${d.collectibleHash>>>0}/?lc=fr`);const t=String(c.sourceString||"").replace(/^\s*source\s*:\s*/i,"").trim();if(t){out=t;break}}catch(e){return}}
+  SRC[n]=out;save()}
 const typeOf=n=>{const w=A.data[n],d=WD[w.h[0]];return (d&&d[2])||w.t||""};
 const frOf=n=>{const d=WD[A.data[n].h[0]];return (d&&d[0])||n};
 function list(){const q=nk(A.q);return A.names.filter(n=>(!q||nk(n).includes(q)||nk(frOf(n)).includes(q))&&(!A.type||typeOf(n)===A.type)&&(!A.mine||A.R[n])&&(!A.pin||PIN[n]))}
@@ -24,7 +29,7 @@ function perk(h,hit,top){const p=PD[h];const nm=p?p[0]:"…";const tip=p?(p[0]+(
 function card(n){const w=A.data[n],d=WD[w.h[0]]||[],t=typeOf(n),r=A.R[n];const have=r?new Set(r.best.hits):new Set();
   const cols=w.c.map(c=>{const p=PD[c[0]];return `<div class="col"><small>${esc(p&&p[2]||"Perk")}</small><div>${c.map((h,i)=>perk(h,have.has(h),i===0)).join("")}</div></div>`}).join("");
   const stats=w.mw.length?`Chef-d'œuvre conseillé : <b>${esc(w.mw.join(" ou "))}</b>`:"";
-  return `<div class="box"><div class="wh">${d[1]?`<img alt="" src="https://www.bungie.net${esc(d[1])}">`:`<span class="ph"></span>`}<div><h3>${esc(d[0]||n)}</h3><small>${esc(t)}${d[0]&&d[0]!==n?" · "+esc(n):""}</small></div><span class="src">${esc(w.s)}</span></div>
+  return `<div class="box"><div class="wh">${d[1]?`<img alt="" src="https://www.bungie.net${esc(d[1])}">`:`<span class="ph"></span>`}<div><h3>${esc(d[0]||n)}</h3><small>${esc(t)}${d[0]&&d[0]!==n?" · "+esc(n):""}</small>${SRC[n]?`<small class="drop">📍 ${esc(SRC[n])}</small>`:SRC[n]===""?`<small class="drop">📍 Source inconnue dans le manifeste</small>`:""}</div><span class="src">${esc(w.s)}</span></div>
   <div class="cols">${cols}</div>
   <p class="st">${stats}${stats&&ADV[t]?" · ":""}${ADV[t]?`Stats à viser (canon, chargeur) : ${esc(ADV[t])}`:""}</p>
   ${r?`<p class="cp${r.best.k===w.c.length?" full":""}">Ton meilleur exemplaire (${r.best.where}${r.n>1?`, sur ${r.n}`:""}) : <b>${r.best.k}/${w.c.length}</b> colonnes avec un perk conseillé</p>`:""}</div>`}
@@ -37,7 +42,8 @@ function render(){const l=list();const types=[...new Set(A.names.map(typeOf).fil
 // Noms, icônes et perks des cartes affichées.
 let fillT=0;async function fill(){const me_=++fillT;const vis=list().slice(0,A.shown);
   await pool(vis.map(n=>A.data[n].h[0]).filter(h=>!WD[h]),4,wdef);if(me_!==fillT)return;render();
-  await pool([...new Set(vis.flatMap(n=>A.data[n].c.flat()))].filter(h=>!PD[h]),4,pdef);if(me_!==fillT)return;render()}
+  await pool([...new Set(vis.flatMap(n=>A.data[n].c.flat()))].filter(h=>!PD[h]),4,pdef);if(me_!==fillT)return;render();
+  await pool(vis.filter(n=>SRC[n]==null),4,srcOf);if(me_!==fillT)return;render()}
 // En fond : types et noms français de toutes les armes (une seule fois, puis en cache), pour le filtre et la recherche.
 async function bg(){const todo=A.names.map(n=>A.data[n].h[0]).filter(h=>!WD[h]);let d=0;
   await pool(todo,3,async h=>{await wdef(h);if(++d%50===0){A.busy=`Lecture des types ${d}/${todo.length}`;render()}});A.busy="";render()}
