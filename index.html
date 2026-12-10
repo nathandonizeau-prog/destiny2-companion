@@ -1330,13 +1330,14 @@ const PREF = cid => x => x.owner === cid ? 0 : !x.owner ? 1 : !x.equipped ? 2 : 
 async function findByName(prof, n, filter, cid) {
   if (!n) return null;
   const pr = PREF(cid); const items = allItems(prof).sort((a, b) => pr(a) - pr(b)); const h = D.h[n];
-  let hit = items.find(x => (x.it.itemHash >>> 0) === h && (!filter || filter(x)));
+  const alt = new Set([h, ...(((typeof GOD !== "undefined" && GOD[n]) || {}).alt || [])].filter(Boolean).map(x => x >>> 0));
+  let hit = items.find(x => alt.has(x.it.itemHash >>> 0) && (!filter || filter(x)));
   if (hit) return hit;
   // Repli : comparer les noms (une même arme existe sous plusieurs hashes).
   const insts = ((prof.itemInstances || {}).data) || {};
   for (const x of items) {
     if (filter && !filter(x)) continue;
-    const ins = insts[x.it.itemInstanceId]; if (!ins || !ins.primaryStat) continue;
+    if (!insts[x.it.itemInstanceId]) continue;
     const d = await def(x.it.itemHash); if (sameName(d.displayProperties.name, n)) return x;
   }
   return null;
@@ -1417,14 +1418,20 @@ async function setSubclass(prof, b, cid, mt, log) {
   for (const [g, names] of plan) {
     for (let k = 0; k < names.length && k < groups[g].length; k++) {
       const n = names[k]; if (!n) continue; const idx = groups[g][k];
-      if (socks[idx].plugHash >>> 0 === D.h[n]) continue;
+      // Capacités de classe et sauts : nos noms n'ont pas le suffixe « Class » / « Movement » du manifeste.
+      const hn = (D.h[n] || D.h[n + " Class"] || D.h[n + " Movement"] || 0) >>> 0;
+      if ((socks[idx].plugHash >>> 0) === hn) continue;
       const opts = socketPlugs(prof, cid, iid, (sdef.sockets || {}).socketEntries && sdef.sockets.socketEntries[idx], idx);
-      let ph = opts.includes(D.h[n]) ? D.h[n] : null;
+      let ph = hn && opts.includes(hn) ? hn : null;
       if (!ph) for (const h of opts) { if (await plugMatch(h, n)) { ph = h; break; } }
-      if (!ph) { log(`« ${frName(n)} » n'est pas disponible dans cet emplacement.`, true); continue; }
+      // Pas trouvé dans les jeux de prises lus : on tente quand même notre hash (Bungie refusera si tu ne l'as pas débloqué).
+      if (!ph && hn) ph = hn;
+      if (!ph) { log(`« ${frName(n)} » : nom inconnu (${opts.length} choix lus pour cet emplacement).`, true); continue; }
       if ((socks[idx].plugHash >>> 0) === ph) continue;
       try { await bpost("/Destiny2/Actions/Items/InsertSocketPlugFree/", { plug: { socketIndex: idx, socketArrayType: 0, plugItemHash: ph }, itemId: iid, characterId: cid, membershipType: mt }); log(`${frName(n)} posé.`); }
-      catch (e) { if (e.scope || e.loc) throw e; log(`${frName(n)} : ${e.message}`, true); }
+      catch (e) { if (e.scope || e.loc) throw e;
+        const why = /SocketActionNotAllowed/.test(e.message) ? (g === "fragment" ? " Emplacement de fragment verrouillé : le nombre de fragments dépend des aspects posés." : " Bungie refuse ce changement depuis un site (pas encore débloqué, ou interdit hors du jeu).") : "";
+        log(`${frName(n)} : ${e.message}${why}`, true); }
       await sleep(350);
     }
   }
