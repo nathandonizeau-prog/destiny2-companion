@@ -28,6 +28,9 @@ Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) 
 
 ## Côté Path of Exile 2
 - Sélecteur « Destiny 2 / Path of Exile 2 » dans la barre du haut. Les pages Destiny ne bougent pas (la connexion Bungie redirige vers la racine).
-- `poe2/` : accueil, builds par ascendance, fin de partie, boss, campagne (contenu écrit après la 1.0 du 11 décembre 2026, d'après des sources à jour).
+- `poe2/` : accueil, builds par ascendance, fin de partie, boss, campagne, contenu 1.0 relu le 12 décembre 2026 sur des guides publiés après la sortie (sources en bas de chaque page).
+- `poe2/builds.js` : fiches de builds (`POE2_BUILDS`) et classement Maxroll (`POE2_TIER`). La page Builds les affiche avec un filtre par classe (`builds.html#cls=Monk`).
+- `poe2/poe2.css` : identité visuelle propre au côté PoE2 (pierre sombre, or terni, polices libres Cinzel et EB Garamond), sans logo ni image de GGG. Les pages sont générées par un script, mais se modifient aussi à la main.
+- `campagne.html` : liste à cocher des récompenses permanentes, gardée en localStorage (`poe2-campagne`).
 - `poe2/pob.html` + `pob.js` : lecteur de codes Path of Building 2 (base64 url-safe + zlib + XML `<PathOfBuilding2>`), décodé dans le navigateur.
 - Pas d'import de personnage : GGG n'accepte plus de nouvelles applications OAuth pour l'instant (pathofexile.com/developer).
