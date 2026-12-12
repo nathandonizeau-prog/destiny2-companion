@@ -109,7 +109,7 @@
         const dis = gm.getAttribute("enabled") === "false";
         return `<li style="${dis ? "opacity:.5;text-decoration:line-through" : ""}${j === 0 ? "color:var(--ink);font-weight:600" : ""}">${esc(n)} <span class="mute">niv. ${esc(lv)}${q ? ` · ${q} %` : ""}</span></li>`;
       }).join("");
-      return `<div class="card" style="${off ? "opacity:.55" : ""}${i === mainIdx ? "border-color:var(--acc)" : ""}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(label || "Groupe " + (i + 1))}</b><span class="mute">${esc(slot)}${i === mainIdx ? " · principal" : ""}${off ? " · désactivé" : ""}</span></div><ul class="plain" style="color:var(--mute)">${list}</ul></div>`;
+      return `<div class="card" style="${off ? "opacity:.55" : ""}${i === mainIdx ? "border-color:var(--gold)" : ""}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(label || "Groupe " + (i + 1))}</b><span class="mute">${esc(slot)}${i === mainIdx ? " · principal" : ""}${off ? " · désactivé" : ""}</span></div><ul class="plain" style="color:var(--mute)">${list}</ul></div>`;
     }).join("");
 
     const itemHtml = slots.map(s => {

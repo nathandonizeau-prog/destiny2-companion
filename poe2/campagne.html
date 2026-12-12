@@ -4,24 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Campagne · Path of Exile 2 · Build_strat</title>
-<meta name="description" content="Parcours rapide de la campagne de Path of Exile 2.">
+<meta name="description" content="Campagne de Path of Exile 2 1.0 : 6 actes, boss et récompenses permanentes.">
 <link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#0c0b0e">
+<meta name="theme-color" content="#0d0b09">
 <link rel="icon" href="../icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="poe2.css">
 </head>
 <body>
 <nav class="site" aria-label="Sections"><span class="brand">Build<i>_</i>strat</span><span class="game" role="group" aria-label="Jeu"><a href="../">Destiny 2</a><a class="on" href="./" aria-current="true">Path of Exile 2</a></span><a href="./">Accueil</a><a href="builds.html">Builds</a><a href="fin-de-partie.html">Fin de partie</a><a href="boss.html">Boss</a><a href="campagne.html" aria-current="page">Campagne</a><a href="pob.html">Lire un build PoB</a></nav>
 <main>
-<div class="head"><h1>Campagne</h1><p>Le parcours des 6 actes : ordre des zones, quêtes à ne pas rater (points de passif, résistances, ascendance), et boss à préparer.</p></div>
-<div class="banner"><b>Version 1.0 le 11 décembre 2026.</b> Path of Exile 2 sort de l'accès anticipé avec les actes 5 et 6, le Shadow, le Knight, un atlas refait et de nombreux uniques retravaillés. Les builds et guides de cette section seront écrits à partir des sources à jour de la 1.0, pas avant : un guide écrit sur l'ancienne version serait faux.</div>
-<section><h2>Ce qui change en 1.0</h2><div class="card"><ul class="plain"><li>Actes 5 et 6 ajoutés : la campagne est complète en 6 actes.</li><li>24 nouvelles zones et 18 boss uniques. L'acte 5 se passe à Oriath.</li></ul></div></section>
-<p class="src">Source : <a href="https://invenglobal.com/articles/28295/path-of-exile-2-officially-launches-dec-11-from-6-act-campaign-completion-to-massive-endgame-rework">Inven Global</a> (vérifié le 10 décembre 2026).</p>
+<div class="head"><h1>Campagne</h1><span class="orn"></span><p>Les 6 actes de la 1.0, leurs boss, et toutes les récompenses permanentes à ne pas rater, à cocher au fil de ta partie.</p></div>
+<section><h2>Les 6 actes</h2><div class="tblwrap frame"><table><thead><tr><th>Acte</th><th>Camp</th><th>Niveau de fin</th><th>Boss d'acte</th><th>À débloquer</th></tr></thead><tbody><tr><td>1</td><td>Clearfell Encampment</td><td>15</td><td><b>Count Geonor</b></td><td></td></tr><tr><td>2</td><td>The Ardura Caravan</td><td>31</td><td><b>Jamanra, the Abomination</b></td><td>Trial of the Sekhemas : Djinn Barya, de Balbala (zone 22)</td></tr><tr><td>3</td><td>Ziggurat Encampment</td><td>45</td><td><b>Doryani, Royal Thaumaturge</b></td><td>Trial of Chaos : Chimeral Inscribed Ultimatum (niveau 38)</td></tr><tr><td>4</td><td>Kingsmarch</td><td>53</td><td><b>Tavakai, the Chieftain</b></td><td></td></tr><tr><td>5</td><td>The Hideaway</td><td>60</td><td><b>Lumerius, the Saviour</b></td><td></td></tr><tr><td>6</td><td>All That Remains</td><td>64</td><td><b>The Beast</b></td><td></td></tr></tbody></table></div>
+<p class="mute">Niveau de fin = niveau de la dernière zone de l'acte : vise à peu près ce niveau pour le boss.</p></section>
+<section><h2>Récompenses permanentes</h2>
+<p>Au total : <b>24 points de passif de set d'armes</b>, <b>+100 esprit</b>, <b>+40 % de résistances élémentaires</b>, +5 % vie, +5 % mana et +1 emplacement de charme. Coche au fur et à mesure, ta liste reste sur cet appareil.</p>
+<p><b id="cnt"></b> <button type="button" class="btn" id="raz">Tout décocher</button></p>
+<div class="cls"><div class="card"><h3>Acte 1</h3><ul class="chk"><li><label><input type="checkbox" data-k="a1-beira"> Beira (Clearfell) : +10 % résistance au froid</label></li><li><label><input type="checkbox" data-k="a1-crowbell"> Crowbell : 2 points de set d&#x27;armes</label></li><li><label><input type="checkbox" data-k="a1-king"> The King in the Mists : Gembloom Skull, +30 esprit (Freythorn)</label></li><li><label><input type="checkbox" data-k="a1-una"> Luth d&#x27;Una : 2 points</label></li><li><label><input type="checkbox" data-k="a1-candle"> Candlemass : +vie maximale</label></li></ul></div><div class="card"><h3>Acte 2</h3><ul class="chk"><li><label><input type="checkbox" data-k="a2-kabala"> Livre de Kabala : 2 points</label></li><li><label><input type="checkbox" data-k="a2-relic"> Reliques de clan : +1 emplacement de charme et bonus de clan</label></li><li><label><input type="checkbox" data-k="a2-letter"> Final Letter : 2 points</label></li><li><label><input type="checkbox" data-k="a2-garukhan"> Sisters of Garukhan : +10 % résistance à la foudre</label></li></ul></div><div class="card"><h3>Acte 3</h3><ul class="chk"><li><label><input type="checkbox" data-k="a3-silverfist"> Livre de Silverfist : 2 points</label></li><li><label><input type="checkbox" data-k="a3-venom"> Venom Draught : bonus au choix</label></li><li><label><input type="checkbox" data-k="a3-blackjaw"> Blackjaw : Flame Core, +10 % résistance au feu</label></li><li><label><input type="checkbox" data-k="a3-ignagduk"> Ignagduk : Gemrot Skull, +30 esprit</label></li><li><label><input type="checkbox" data-k="a3-aggorat"> Autel d&#x27;Aggorat : 2 points</label></li></ul></div><div class="card"><h3>Acte 4</h3><ul class="chk"><li><label><input type="checkbox" data-k="a4-tome"> Mist-shrouded Tome : 2 points</label></li><li><label><input type="checkbox" data-k="a4-hinekora"> Tattoo of Hinekora : 2 points</label></li><li><label><input type="checkbox" data-k="a4-navali"> Navali&#x27;s Rest : +5 % mana</label></li><li><label><input type="checkbox" data-k="a4-tattoo"> Tatouages ancestraux : +5 attributs ou +5 % résistance chacun</label></li><li><label><input type="checkbox" data-k="a4-shark"> Shark Fin : Kaom&#x27;s Lesson ou Rakiata&#x27;s Lesson, au choix</label></li><li><label><input type="checkbox" data-k="a4-justice"> Goddess of Justice : +30 % récupération des flacons (au choix)</label></li><li><label><input type="checkbox" data-k="a4-sulphite"> Sulphite Potion : +10 % résistance à la foudre</label></li></ul></div><div class="card"><h3>Acte 5</h3><ul class="chk"><li><label><input type="checkbox" data-k="a5-gemcrust"> Gemcrust Skull (Blighted Crypt) : +40 esprit</label></li><li><label><input type="checkbox" data-k="a5-thrax"> Livre de Thrax : 2 points</label></li><li><label><input type="checkbox" data-k="a5-armando"> Livre d&#x27;Armando : 2 points</label></li><li><label><input type="checkbox" data-k="a5-vial"> Mysterious Vial : +5 % vie</label></li></ul></div><div class="card"><h3>Acte 6</h3><ul class="chk"><li><label><input type="checkbox" data-k="a6-oriana"> Livre d&#x27;Oriana : 2 points</label></li><li><label><input type="checkbox" data-k="a6-beast"> Livre de la Bête : 2 points</label></li></ul></div></div>
+<p class="warn">Les « points » des livres sont des points de passif de set d'armes (Weapon Set Passive Skill Points), d'après la source. Les noms sont ceux du jeu en anglais.</p></section>
+<p class="src">Source : <a href="https://outputlag.com/" target="_blank" rel="noopener">Outputlag</a>, guides de campagne 1.0 (vérifié le 12 décembre 2026).</p>
 </main>
 <footer>Site de fan, non affilié à Grinding Gear Games ni approuvé par eux. Path of Exile est une marque de Grinding Gear Games.</footer>
+<script>
+(function(){const K="poe2-campagne",s=JSON.parse(localStorage.getItem(K)||"{}"),bx=[...document.querySelectorAll(".chk input")],c=document.getElementById("cnt");
+function upd(){c.textContent=bx.filter(b=>b.checked).length+" / "+bx.length+" faites";}
+bx.forEach(b=>{b.checked=!!s[b.dataset.k];b.addEventListener("change",()=>{s[b.dataset.k]=b.checked;localStorage.setItem(K,JSON.stringify(s));upd();});});
+document.getElementById("raz").addEventListener("click",()=>{bx.forEach(b=>{b.checked=false;});localStorage.removeItem(K);for(const k in s)delete s[k];upd();});upd();})();
+</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("../sw.js").catch(()=>{}));</script>
 </body>
 </html>
