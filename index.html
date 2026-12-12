@@ -2120,8 +2120,7 @@ importFromHash();
 // Connexion demandée depuis une autre page : index.html?login=semaine (ou collections)
 { const P = new URLSearchParams(location.search), nx = P.get("login");
   if (LOGIN_NEXT.includes(nx) && BUNGIE.clientId) bLogin(nx);
-  // Jeton expiré alors que tu étais connecté : reconnexion automatique (une fois toutes les 2 minutes au plus, pour ne jamais boucler).
-  else if (!P.get("code") && !getTok() && ls("bwas") && BUNGIE.clientId && Date.now() - (+ls("btry") || 0) > 120000) bLogin();
+  // Pas de reconnexion automatique : la connexion Bungie ne part qu'au clic sur le bouton (demande de Nate, 2026-12-12).
   // Jeton qui expire pendant que la page est ouverte : on le signale, la reconnexion est à un clic.
   let had = !!getTok();
   setInterval(() => { const now = !!getTok(); if (had && !now) { renderBungie(); setStatus("Connexion Bungie expirée (elle dure une heure) : clique sur « Se connecter avec Bungie », c'est immédiat si tu es resté connecté sur bungie.net."); } had = now; }, 30000); }
