@@ -93,3 +93,22 @@ footer{max-width:1040px;margin:0 auto;padding:0 max(3vw,14px) 34px;color:var(--m
 @media (max-width:520px){.pc{grid-template-columns:1fr}}
 ul.chk{list-style:none;padding:0;margin:6px 0 0}ul.chk li{margin:6px 0}ul.chk label{display:flex;gap:8px;cursor:pointer}
 ul.chk input{accent-color:var(--rust);width:18px;height:18px;margin-top:3px;flex:none}
+
+/* Images du jeu */
+img.ico{width:22px;height:22px;vertical-align:-5px;margin-right:4px;object-fit:contain}
+.named{white-space:nowrap}.named.u{color:var(--uniq)}.named.g{color:#9fd3c7}.named.n{color:#ecdcb4}
+img.port{border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--gold2),0 0 0 3px #000;background:#000;flex:none}
+img.port.big{width:72px;height:72px}img.port.sm{width:30px;height:30px;vertical-align:middle;margin-right:8px}img.port.xs{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.bhead h3 .tier{margin-right:6px;vertical-align:2px}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.key{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line);background:#0e0b08;font-size:14px}
+.key.u{border-color:#5b3a1c;color:var(--uniq)}.key.g{color:#9fd3c7}
+img.kico{width:34px;height:34px;object-fit:contain;background:radial-gradient(circle,#2a2119,#0e0b08)}
+.ccard .chead{display:flex;align-items:center;gap:12px}
+ul.ascl{list-style:none;padding:0;margin:10px 0 0;color:var(--mute)}ul.ascl li{display:flex;align-items:center;margin:6px 0}
+td.tn{display:flex;align-items:center}
+.hero{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.hero img{width:64px;height:64px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--gold2),0 0 0 3px #000;filter:saturate(.85)}
+@media (max-width:520px){.hero img{width:46px;height:46px}img.port.big{width:56px;height:56px}}
+.gemli{display:flex;align-items:center;gap:6px}
+.itemh{display:flex;gap:10px;align-items:flex-start}.itemh img{width:48px;height:auto;max-height:96px;object-fit:contain;flex:none}

@@ -53,6 +53,19 @@
     return { rarity, name, base, mods, corrupted: lines.includes("Corrupted") };
   }
 
+  // Icônes (icons.js, icons-base.js) ; absentes = pas d'image.
+  const ic = (k, n) => window.poe2Icon ? poe2Icon(k, n) : "";
+  let BASES = null;
+  function baseIcon(it) {
+    const B = window.POE2_ICONS && POE2_ICONS.b; if (!B) return "";
+    if (it.base && B[it.base]) return ic("b", it.base);
+    if (B[it.name]) return ic("b", it.name);
+    // Objet magique : le type de base est dans le nom, entre préfixe et suffixe.
+    BASES = BASES || Object.keys(B).sort((a, b) => b.length - a.length);
+    const f = BASES.find(b => it.name.includes(b));
+    return f ? ic("b", f) : "";
+  }
+
   function render(doc) {
     const root = doc.documentElement;
     if (!root || root.nodeName !== "PathOfBuilding2") {
@@ -95,7 +108,7 @@
 
     const fmt = (k, v) => { const n = +v; if (!isFinite(n)) return esc(v); const r = Math.abs(n) >= 100 ? Math.round(n).toLocaleString("fr-FR") : (+n.toFixed(1)).toLocaleString("fr-FR"); return r + (PCT.has(k) ? " %" : ""); };
     const statHtml = STATS.filter(([k]) => stats[k] !== undefined && +stats[k] !== 0)
-      .map(([k, l]) => `<div class="card" style="padding:10px 12px"><div class="mute" style="font-size:13px">${l}</div><div style="font:600 22px/1.2 'Barlow Condensed',sans-serif">${fmt(k, stats[k])}</div></div>`).join("");
+      .map(([k, l]) => `<div class="card" style="padding:10px 12px"><div class="mute" style="font-size:13px">${l}</div><div style="font:700 21px/1.2 Cinzel,serif;color:#ecdcb4">${fmt(k, stats[k])}</div></div>`).join("");
 
     const gemHtml = groups.map((g, i) => {
       const gems = [...g.querySelectorAll(":scope > Gem")];
@@ -107,7 +120,7 @@
         const n = gm.getAttribute("nameSpec") || gm.getAttribute("skillId") || "?";
         const lv = gm.getAttribute("level"), q = +gm.getAttribute("quality") || 0;
         const dis = gm.getAttribute("enabled") === "false";
-        return `<li style="${dis ? "opacity:.5;text-decoration:line-through" : ""}${j === 0 ? "color:var(--ink);font-weight:600" : ""}">${esc(n)} <span class="mute">niv. ${esc(lv)}${q ? ` · ${q} %` : ""}</span></li>`;
+        return `<li style="${dis ? "opacity:.5;text-decoration:line-through" : ""}${j === 0 ? "color:var(--ink);font-weight:600" : ""}">${ic("g", n)}${esc(n)} <span class="mute">niv. ${esc(lv)}${q ? ` · ${q} %` : ""}</span></li>`;
       }).join("");
       return `<div class="card" style="${off ? "opacity:.55" : ""}${i === mainIdx ? "border-color:var(--gold)" : ""}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(label || "Groupe " + (i + 1))}</b><span class="mute">${esc(slot)}${i === mainIdx ? " · principal" : ""}${off ? " · désactivé" : ""}</span></div><ul class="plain" style="color:var(--mute)">${list}</ul></div>`;
     }).join("");
@@ -115,11 +128,12 @@
     const itemHtml = slots.map(s => {
       const it = parseItem(byId[s.getAttribute("itemId")]);
       const [rl, rc] = RAR[it.rarity] || [it.rarity, "#ccc"];
-      return `<div class="card"><div class="mute" style="font-size:13px">${esc(SLOTS[s.getAttribute("name")] || s.getAttribute("name"))} · ${rl}${it.corrupted ? " · corrompu" : ""}</div><div style="color:${rc};font-weight:600">${esc(it.name)}</div>${it.base ? `<div class="mute">${esc(it.base)}</div>` : ""}${it.mods.length ? `<details><summary class="mute" style="cursor:pointer">${it.mods.length} propriétés</summary><ul class="plain" style="font-size:14px">${it.mods.map(m => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}</div>`;
+      const img = (it.rarity === "UNIQUE" || it.rarity === "RELIC") && ic("u", it.name) ? ic("u", it.name) : baseIcon(it);
+      return `<div class="card itemh">${img}<div><div class="mute" style="font-size:13px">${esc(SLOTS[s.getAttribute("name")] || s.getAttribute("name"))} · ${rl}${it.corrupted ? " · corrompu" : ""}</div><div style="color:${rc};font-weight:600">${esc(it.name)}</div>${it.base ? `<div class="mute">${esc(it.base)}</div>` : ""}${it.mods.length ? `<details><summary class="mute" style="cursor:pointer">${it.mods.length} propriétés</summary><ul class="plain" style="font-size:14px">${it.mods.map(m => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}</div></div>`;
     }).join("");
 
     $("#out").innerHTML = `
-      <section><h2>${esc(asc || cls)} <span class="mute" style="font-size:20px">· ${esc(cls)} · niveau ${esc(lvl)}</span></h2>
+      <section><h2>${window.poe2Asc ? poe2Asc(asc || cls, "port big") : ""}${esc(asc || cls)} <span class="mute" style="font-size:20px">· ${esc(cls)} · niveau ${esc(lvl)}</span></h2>
         <p class="mute">${nodes} passifs alloués${spec?.getAttribute("title") ? ` · arbre « ${esc(clean(spec.getAttribute("title")))} »` : ""}${spec?.getAttribute("treeVersion") ? ` · version d'arbre ${esc(spec.getAttribute("treeVersion"))}` : ""}</p>
         ${statHtml ? `<div class="statg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${statHtml}</div><p class="mute" style="font-size:13px">Stats calculées par Path of Building au moment de l'export.</p>` : ""}
       </section>
