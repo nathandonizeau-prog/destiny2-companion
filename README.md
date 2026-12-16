@@ -31,6 +31,7 @@ Données de jeu : extraites des manifestes [deepsight.gg](https://deepsight.gg) 
 - `poe2/` : accueil, builds par ascendance, fin de partie, boss, campagne, contenu 1.0 relu le 12 décembre 2026 sur des guides publiés après la sortie (sources en bas de chaque page).
 - `poe2/builds.js` : fiches de builds (`POE2_BUILDS`) et classement Maxroll (`POE2_TIER`). La page Builds les affiche avec un filtre par classe (`builds.html#cls=Monk`).
 - `poe2/poe2.css` : identité visuelle propre au côté PoE2 (pierre sombre, or terni, polices libres Cinzel et EB Garamond), sans logo ni image de GGG. Les pages sont générées par un script, mais se modifient aussi à la main.
+- Images du jeu : `poe2/icons.js` (+ `icons-base.js` pour le lecteur PoB) relie les noms d'uniques, de gemmes et de types de base aux images extraites du jeu par RePoE (chargées depuis repoe-fork.github.io/poe2, version 1.0.0.4.3) ; portraits d'ascendance et icônes de passifs d'ascendance découpés dans les données d'arbre de Path of Building 2 (`poe2/img/`). `poe2Deco(texte)` ajoute l'icône devant chaque nom reconnu.
 - `campagne.html` : liste à cocher des récompenses permanentes, gardée en localStorage (`poe2-campagne`).
 - `poe2/pob.html` + `pob.js` : lecteur de codes Path of Building 2 (base64 url-safe + zlib + XML `<PathOfBuilding2>`), décodé dans le navigateur.
 - Pas d'import de personnage : GGG n'accepte plus de nouvelles applications OAuth pour l'instant (pathofexile.com/developer).
